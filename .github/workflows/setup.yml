@@ -12,6 +12,7 @@ jobs:
           node-version: 22
       - name: Unpack project
         run: if [ -f foundation.zip ]; then unzip -o foundation.zip && rm foundation.zip; fi
+      - run: npm install -g npm@11
       - run: npm install
       - run: npm ls --depth=0
       - run: npm run lint
