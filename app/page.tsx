@@ -25,7 +25,7 @@ export default async function Home() {
       <Header name={s.name} logo={s.logo_url} reviews={{ label: s.reviews_label, color: s.reviews_color }}
         policy={{ label: s.policy_label, color: s.policy_color }} />
       <h1 className="sr-only">{s.name}</h1>
-      <Hero src={s.hero_video_url} poster={s.hero_image_url} frame={s} />
+      <Hero src={s.hero_video_url} frame={s} />
       <Sponsors logos={s.sponsor_logos} />
       <main className="mx-auto max-w-5xl px-6" style={{ "--section-pad": `${Number(s.text.section_padding) || 0}px` } as React.CSSProperties}>
         {!s.stats_are_sample && <section aria-label="Statistics" className={section}>

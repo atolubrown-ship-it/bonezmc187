@@ -9,7 +9,7 @@ const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-bas
 const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
 const card = "space-y-2 rounded-xl border border-line bg-card p-4";
 const TABS = ["Dashboard", "Settings", "Text", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
-const LONG = ["description", "about", "individuals", "site_text", "privacy", "terms", "email_footer"];
+const LONG = ["description", "about", "individuals", "hero_image_url", "site_text", "privacy", "terms", "email_footer"];
 const STATS = ["registered", "received", "fulfilled", "active"];
 const NUMBERS = STATS;
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, any>;

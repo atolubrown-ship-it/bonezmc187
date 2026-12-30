@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Frame, frameStyle } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 
-type Props = { src: string | null; poster: string | null; frame: Frame };
+type Props = { src: string | null; frame: Frame };
 
 async function watchApi(src: string, method: "GET" | "POST") {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token;
@@ -13,7 +13,7 @@ async function watchApi(src: string, method: "GET" | "POST") {
   return (await res.json()) as { watched: boolean };
 }
 
-export default function Hero({ src, poster, frame }: Props) {
+export default function Hero({ src, frame }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   // "ready" = not yet watched. "done" = used up.
   const [state, setState] = useState<"checking" | "ready" | "playing" | "paused" | "done">("checking");
@@ -45,10 +45,10 @@ export default function Hero({ src, poster, frame }: Props) {
     <section id="home" className="relative flex min-h-svh items-end justify-center overflow-hidden bg-ink">
       {/* Always on screen: the first frame is the thumbnail, before and after watching. */}
       {src ? (
-        <video ref={ref} src={src} poster={poster ?? undefined} playsInline preload="auto" disablePictureInPicture disableRemotePlayback
+        <video ref={ref} src={`${src}#t=0.1`} playsInline preload="auto" disablePictureInPicture disableRemotePlayback
           onLoadedMetadata={rewind} onEnded={() => { setState("done"); rewind(); }} onError={() => setState("done")}
           style={style} className="pointer-events-none absolute inset-0 h-full w-full" />
-      ) : poster ? <img src={poster} alt="" style={style} className="absolute inset-0 h-full w-full" /> : null}
+      ) : null}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
       <div className="relative flex flex-col items-center gap-4 px-6 pb-20">
         {src && (
