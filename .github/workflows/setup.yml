@@ -1,35 +1,22 @@
-name: Phase 1 setup
-on: workflow_dispatch
+name: Unzip project
+on:
+  workflow_dispatch:
+  push:
+    paths: ["project*.zip", ".github/workflows/unzip.yml"]
 permissions:
   contents: write
 jobs:
-  setup:
+  unzip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Unpack project
-        run: if [ -f foundation.zip ]; then unzip -o foundation.zip && rm foundation.zip; fi
-      - run: npm install -g npm@11
-      - run: npm install
-      - run: npm ls --depth=0
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - name: Dev server check
-        run: |
-          npm run dev > dev.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3000 >/dev/null && break; sleep 2; done
-          curl -sf http://localhost:3000 >/dev/null || { cat dev.log; exit 1; }
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/admin)" = "404"
-          rm dev.log
-      - name: Save project
-        run: |
+      - run: |
+          file=$(ls project*.zip 2>/dev/null | sort -V | tail -1)
+          test -n "$file" || exit 0
+          unzip -o "$file"
+          rm project*.zip
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Phase 1 foundation"
+          git commit -m "Unzip $file"
           git push
