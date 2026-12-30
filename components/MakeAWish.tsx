@@ -27,6 +27,9 @@ export default function MakeAWish() {
   const [wait, setWait] = useState(0);
   const loading = useRef(false);
   const emailForm = useForm<{ email: string }>();
+  const [referral, setReferral] = useState("");
+  const typed = emailForm.watch("email") ?? "";
+  const validEmail = z.email().safeParse(typed.trim()).success;
   const otpForm = useForm<{ token: string }>();
 
   // Works out where this visitor stopped and shows that step.
@@ -62,6 +65,9 @@ export default function MakeAWish() {
         setCode(data);
         row = await read();
       }
+      // Links this browser’s cookie ID to the verified account.
+      const { data: live } = await supabase.auth.getSession();
+      fetch("/api/watch?v=link", { cache: "no-store", headers: { Authorization: `Bearer ${live.session?.access_token}` } }).catch(() => {});
       setProfile(row);
       setStep(row?.completed_at ? "progress" : "code");
     } catch (e) {
@@ -109,39 +115,27 @@ export default function MakeAWish() {
   if (!supabase) return <p className="text-muted">Registration isn’t connected yet.</p>;
 
   return (
-    <motion.div key={step} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div key={step === "otp" ? "email" : step} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
       className="max-w-md space-y-4 rounded-xl border border-line bg-card p-6">
       {step === "loading" && <p className="text-muted">Checking your progress…</p>}
 
-      {step === "email" && (
-        <form noValidate className="space-y-4" onSubmit={emailForm.handleSubmit((v) => send(v.email.trim()))}>
+      {(step === "email" || step === "otp") && (
+        <form noValidate className="space-y-3" onSubmit={otpForm.handleSubmit(verify)}>
           <label className="block space-y-2">
-            <span>Email address</span>
-            <input type="email" autoComplete="email" className={field}
-              {...emailForm.register("email", {
-                validate: (v) => z.email().safeParse(v.trim()).success || "Enter a valid email address.",
-              })} />
+            <span className="text-lg font-semibold">Verify your email *</span>
+            <input type="email" autoComplete="email" placeholder="Email address" className={`${field} rounded-xl`}
+              {...emailForm.register("email", { onChange: () => { setStep("email"); setMessage(""); } })} />
           </label>
-          <p className="text-sm text-muted">{emailForm.formState.errors.email?.message}</p>
-          <button className={primary} disabled={busy}>Continue</button>
-        </form>
-      )}
-
-      {step === "otp" && (
-        <form className="space-y-4" onSubmit={otpForm.handleSubmit(verify)}>
-          <label className="block space-y-2">
-            <span>Enter the code sent to {email}</span>
-            <input inputMode="numeric" autoComplete="one-time-code" required className={field}
-              {...otpForm.register("token")} />
-          </label>
-          <p className="text-sm text-muted">The code expires after 10 minutes.</p>
-          <button className={primary} disabled={busy}>Verify</button>
-          <div className="flex justify-between">
-            <button type="button" className={quiet} disabled={busy || wait > 0} onClick={() => send(email)}>
-              {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" disabled={!validEmail || busy || wait > 0} onClick={() => send(typed.trim())}
+              className="rounded-xl bg-paper px-3 py-3 font-semibold text-ink disabled:bg-line disabled:text-muted">
+              {wait > 0 ? `Resend in ${wait}s` : step === "otp" ? "Resend code" : "Request code"}
             </button>
-            <button type="button" className={quiet} onClick={() => setStep("email")}>Change email</button>
+            <input inputMode="numeric" autoComplete="one-time-code" aria-label="Email code" placeholder="Email code"
+              disabled={step !== "otp"} className={`${field} min-w-0 rounded-xl disabled:opacity-50`} {...otpForm.register("token")} />
           </div>
+          {step === "otp" && <p className="text-sm text-muted">Code sent to {email}. It expires after 10 minutes.</p>}
+          <button className={`${primary} rounded-xl`} disabled={step !== "otp" || busy}>Verify</button>
         </form>
       )}
 
@@ -168,14 +162,22 @@ export default function MakeAWish() {
               else { setMessage(""); setCode(data); }
             }}>Get a new activation code (the old one stops working)</button>
           )}
-          <button className={primary} disabled={busy}
-            onClick={() => run(async () => {
-              const { data } = await supabase!.auth.getSession();
-              const res = await fetch("/api/complete", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token}` } });
-              return { error: res.ok ? null : true };
-            }, "We couldn’t save that. Try again.", resume)}>
-            Continue Your Progress
-          </button>
+          <form className="space-y-3 pt-2" onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true); setMessage("");
+            const { data } = await supabase!.auth.getSession();
+            const res = await fetch("/api/complete", { method: "POST",
+              headers: { Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ referral }) });
+            setBusy(false);
+            if (res.ok) resume();
+            else setMessage((await res.json().catch(() => ({}))).error ?? "We couldn’t save that. Try again.");
+          }}>
+            <label className="block space-y-2">
+              <span className="font-semibold">Enter your agent’s referral ID *</span>
+              <input required value={referral} onChange={(e) => setReferral(e.target.value)} className={`${field} rounded-xl`} />
+            </label>
+            <button className={`${primary} rounded-xl`} disabled={busy}>Continue Your Progress</button>
+          </form>
         </>
       )}
 

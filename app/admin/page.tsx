@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-base";
 const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
 const card = "space-y-2 rounded-xl border border-line bg-card p-4";
-const TABS = ["Dashboard", "Settings", "Design", "Reviews", "Messages", "Users", "Email"];
+const TABS = ["Dashboard", "Settings", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
 const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
 const STATS = ["registered", "received", "fulfilled", "active"];
 const NUMBERS = STATS;
@@ -66,7 +66,7 @@ export default function Admin() {
   const reviewForm = (r: any) => (
     <form key={r.id ?? `new-${data.reviews.length}`} className={card}
       onSubmit={(e) => { e.preventDefault(); act({ action: "review_save", id: r.id, data: values(e) }); }}>
-      <input name="name" aria-label="Reviewer" placeholder="Reviewer name" defaultValue={r.name} required className={box} />
+      <input name="name" aria-label="Reviewer" placeholder="Username, e.g. BonusMC11" defaultValue={r.name} required className={box} />
       <textarea name="body" aria-label="Review" placeholder="Review text" defaultValue={r.body} required className={box} />
       <input name="rating" aria-label="Rating" type="number" min={1} max={5} defaultValue={r.rating ?? 5} className={box} />
       <label className="flex gap-2"><input name="published" type="checkbox" defaultChecked={r.published} />Published</label>
@@ -99,7 +99,7 @@ export default function Admin() {
         v.stats_are_sample = !!v.stats_are_sample;
         act({ action: "settings", data: v });
       }}>
-        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", ...DESIGN_KEYS].includes(k)).map((k) => (
+        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", "privacy", "terms", ...DESIGN_KEYS].includes(k)).map((k) => (
           <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
             {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
               : <input name={k} type={NUMBERS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}
@@ -111,6 +111,18 @@ export default function Admin() {
       {tab === "Design" && <DesignTab settings={s} api={api} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
       {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
+
+      {tab === "Agents" && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "agents_save", data: values(e) }); }}>
+        <label className="block text-sm">Agent referral IDs, one per line
+          <textarea name="codes" rows={8} defaultValue={data.agents.join("\n")} className={box} /></label>
+        <button className={btn} disabled={busy}>Save IDs</button>
+      </form>}
+
+      {tab === "Legal" && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "settings", data: values(e) }, "Published."); }}>
+        <label className="block text-sm">Privacy policy<textarea name="privacy" rows={12} defaultValue={s.privacy ?? ""} className={box} /></label>
+        <label className="block text-sm">Terms and conditions<textarea name="terms" rows={12} defaultValue={s.terms ?? ""} className={box} /></label>
+        <button className={btn} disabled={busy}>Publish</button>
+      </form>}
 
       {tab === "Messages" && (data.messages.length ? data.messages.map((m: any) => (
         <details key={m.id} className={card}>
@@ -125,7 +137,8 @@ export default function Admin() {
         {data.users.filter((u: any) => `${u.email} ${u.username}`.toLowerCase().includes(query.toLowerCase())).map((u: any) => (
           <div key={u.user_id} className={card}>
             <p>{u.username}</p><p className="break-all text-sm text-muted">{u.email}</p>
-            <p className="text-sm">{u.completed_at ? "Completed" : u.code_issued_at ? "Code issued" : "Username generated"}, joined {new Date(u.created_at).toLocaleDateString()}</p>
+            <p className="text-sm">{u.completed_at ? "Completed" : u.code_issued_at ? "Code issued" : "Username generated"}, joined {new Date(u.created_at).toLocaleDateString()}{u.referral_id ? `, agent ${u.referral_id}` : ""}</p>
+            {u.visitor_id && <p className="break-all text-xs text-muted">Cookie ID: {u.visitor_id}</p>}
             {u.code_issued_at && <button className={btn} onClick={() => confirm("The old code will stop working. Continue?") && act({ action: "reset_code", id: u.user_id }, "Code reset.")}>Reset activation code</button>}
           </div>))}
       </>}

@@ -53,7 +53,12 @@ export default async function Home() {
               <figure key={r.id} className="rounded-xl border border-line bg-card p-5">
                 <p aria-label={`${r.rating} out of 5`}>{"★".repeat(r.rating)}</p>
                 <blockquote className="my-3 text-muted">{r.body}</blockquote>
-                <figcaption>{r.name}</figcaption>
+                <figcaption className="flex items-center gap-2">
+                  <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-charcoal text-muted">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+                  </span>
+                  {r.name}
+                </figcaption>
               </figure>
             ))}
           </div>
@@ -71,7 +76,7 @@ export default async function Home() {
         <div className="mx-auto max-w-5xl space-y-4">
           <p className="font-display text-2xl text-paper">{s.name}</p>
           <nav className="flex flex-wrap gap-4">{nav}</nav>
-          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "Draft: we store your email, username, registration progress and messages you send. Contact us to have them deleted."}</p></details>
+          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "Draft: we store your email, username, registration progress and messages you send. A cookie remembers whether you have watched our video. Contact us to have them deleted."}</p></details>
           <details><summary>Terms and Conditions</summary><p className="whitespace-pre-wrap">{s.terms || "Draft: registering does not guarantee that any wish will be fulfilled."}</p></details>
           <p>© {new Date().getFullYear()} {s.name}</p>
         </div>

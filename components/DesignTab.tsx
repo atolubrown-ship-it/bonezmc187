@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { frameStyle } from "@/lib/media";
 
-export const DESIGN_KEYS = ["hero_video_url", "hero_video_opacity", "hero_fit", "hero_zoom", "hero_x", "hero_y",
+export const DESIGN_KEYS = ["hero_video_url", "hero_image_url", "hero_video_opacity", "hero_fit", "hero_zoom", "hero_x", "hero_y",
   "sponsor_logos", "reviews_label", "policy_label", "reviews_color", "policy_color",
   "username_prefix", "username_digits"];
 
@@ -54,6 +54,11 @@ export default function DesignTab({ settings, api, publish }: Props) {
           onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], (url) => set("hero_video_url", url))} />
       </label>
       {input("hero_video_url", "Or paste a video link")}
+      <label className="block text-sm">Still image shown before and after watching
+        <input type="file" accept="image/png,image/jpeg,image/webp" className={box}
+          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], (url) => set("hero_image_url", url))} />
+      </label>
+      {draft.hero_image_url && <button className={btn} onClick={() => set("hero_image_url", null)}>Remove still image</button>}
       <label className="block text-sm">Fit
         <select value={draft.hero_fit} className={box} onChange={(e) => set("hero_fit", e.target.value)}>
           <option value="cover">Fill the screen</option><option value="contain">Show the whole video</option>

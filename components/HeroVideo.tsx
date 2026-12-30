@@ -1,47 +1,67 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Frame, frameStyle } from "@/lib/media";
+import { supabase } from "@/lib/supabase";
 
 type Props = { src: string | null; poster: string | null; frame: Frame };
 
+async function watchApi(src: string, method: "GET" | "POST") {
+  const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+  const res = await fetch(`/api/watch?v=${encodeURIComponent(src)}`, { method, cache: "no-store", keepalive: true,
+    headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  return (await res.json()) as { watched: boolean };
+}
+
 export default function Hero({ src, poster, frame }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [watching, setWatching] = useState(false);
+  // "ready" = not yet watched. "done" = used up.
+  const [state, setState] = useState<"checking" | "ready" | "playing" | "paused" | "done">("checking");
   const style = frameStyle(frame);
+  const visible = state === "playing" || state === "paused";
+
+  useEffect(() => {
+    if (!src) return;
+    watchApi(src, "GET").then((r) => setState(r.watched ? "done" : "ready")).catch(() => setState("ready"));
+  }, [src]);
 
   function toggle() {
     const video = ref.current;
-    if (!video) return;
-    if (watching) {
+    if (!video || !src) return;
+    if (state === "playing") {
       video.pause();
-      setWatching(false);
+      setState("paused");
       return;
     }
-    if (video.muted) video.currentTime = 0;
-    video.muted = false;
-    video.play().then(() => setWatching(true)).catch(() => setWatching(false));
+    const first = state === "ready";
+    video.play().then(() => {
+      setState("playing");
+      if (first) watchApi(src, "POST").catch(() => {});
+    }).catch(() => {});
   }
 
   return (
     <section id="home" className="relative flex min-h-svh items-end justify-center overflow-hidden bg-ink">
-      {src ? (
-        <video ref={ref} src={src} poster={poster ?? undefined} autoPlay muted loop playsInline preload="auto"
-          style={style} className="absolute inset-0 h-full w-full" />
-      ) : poster ? <img src={poster} alt="" style={style} className="absolute inset-0 h-full w-full" /> : null}
+      {poster && !visible && <img src={poster} alt="" style={style} className="absolute inset-0 h-full w-full" />}
+      {/* Invisible until the visitor taps Watch, so no browser can draw its own play button. */}
+      {src && state !== "done" && (
+        <video ref={ref} src={src} playsInline preload="auto" disablePictureInPicture disableRemotePlayback
+          onEnded={() => setState("done")} onError={() => setState("done")}
+          style={{ ...style, opacity: visible ? style.opacity : 0 }} className="pointer-events-none absolute inset-0 h-full w-full" />
+      )}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
       <div className="relative flex flex-col items-center gap-4 px-6 pb-20">
-        {src && (
+        {src && state !== "done" && state !== "checking" && (
           <motion.button whileTap={{ scale: 0.95 }} onClick={toggle}
             className="flex min-w-32 items-center justify-center gap-2 rounded-full border border-white/40 bg-black/30 px-6 py-2.5 text-sm font-semibold backdrop-blur">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.span key={watching ? "pause" : "watch"} className="flex items-center gap-2"
+              <motion.span key={state === "playing" ? "pause" : "watch"} className="flex items-center gap-2"
                 initial={{ opacity: 0, scale: 0.5, rotate: -45 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.5, rotate: 45 }} transition={{ duration: 0.15 }}>
                 <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                  <path d={watching ? "M2 1h3v12H2zM9 1h3v12H9z" : "M2 1l11 6-11 6z"} />
+                  <path d={state === "playing" ? "M2 1h3v12H2zM9 1h3v12H9z" : "M2 1l11 6-11 6z"} />
                 </svg>
-                {watching ? "Pause" : "Watch"}
+                {state === "playing" ? "Pause" : "Watch"}
               </motion.span>
             </AnimatePresence>
           </motion.button>

@@ -23,11 +23,12 @@ const denied = () => Response.json({ error: "Not authorised" }, { status: 403 })
 export async function GET(req: Request) {
   const db = await authorise(req);
   if (!db) return denied();
+  const agents = await db.from("agent_ids").select("code").order("code");
   const [settings, reviews, messages, profiles, users] = await Promise.all([
     db.from("site_settings").select("*").single(),
     db.from("reviews").select("*").order("id", { ascending: false }),
     db.from("contact_messages").select("*").order("id", { ascending: false }).limit(100),
-    db.from("profiles").select("user_id, username, created_at, code_issued_at, completed_at").order("created_at", { ascending: false }),
+    db.from("profiles").select("user_id, username, created_at, code_issued_at, completed_at, referral_id, visitor_id").order("created_at", { ascending: false }),
     db.auth.admin.listUsers({ perPage: 1000 }),
   ]);
   const failed = [settings, reviews, messages, profiles, users].find((r) => r.error);
@@ -36,6 +37,7 @@ export async function GET(req: Request) {
   return Response.json({
     settings: settings.data, reviews: reviews.data, messages: messages.data,
     users: profiles.data!.map((p) => ({ ...p, email: emails.get(p.user_id) ?? "" })),
+    agents: (agents.data ?? []).map((a) => a.code),
     missing: ENV.filter((n) => !process.env[n]),
   });
 }
@@ -59,6 +61,10 @@ export async function POST(req: Request) {
     if (Object.entries(clean).some(([k, v]) => k.endsWith("_url") && v && !String(v).startsWith("https://")))
       return Response.json({ error: "Links must start with https://" }, { status: 400 });
     ({ error } = await db.from("site_settings").update(clean).eq("id", 1));
+  } else if (action === "agents_save") {
+    const codes = [...new Set(String(data.codes ?? "").split("\n").map((c) => c.trim()).filter(Boolean))];
+    ({ error } = await db.from("agent_ids").delete().neq("code", ""));
+    if (!error && codes.length) ({ error } = await db.from("agent_ids").insert(codes.map((code) => ({ code }))));
   } else if (action === "review_save") {
     const row = { name: data.name, body: data.body, rating: Number(data.rating), published: !!data.published };
     ({ error } = id ? await db.from("reviews").update(row).eq("id", id) : await db.from("reviews").insert(row));
@@ -66,7 +72,7 @@ export async function POST(req: Request) {
   else if (action === "message_read") ({ error } = await db.from("contact_messages").update({ read: true }).eq("id", id));
   else if (action === "message_delete") ({ error } = await db.from("contact_messages").delete().eq("id", id));
   else if (action === "reset_code")
-    ({ error } = await db.from("profiles").update({ code_hash: null, code_issued_at: null, completed_at: null }).eq("user_id", id));
+    ({ error } = await db.from("profiles").update({ code_hash: null, code_issued_at: null, completed_at: null, referral_id: null, referral_attempts: 0 }).eq("user_id", id));
   else if (action === "test_email")
     await sendMail(process.env.ADMIN_EMAIL!, "Email test", ["This is a sample code."], "123456").catch((e) => (error = e));
   else error = "unknown";

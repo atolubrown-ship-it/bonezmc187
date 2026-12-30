@@ -7,9 +7,12 @@ export async function POST(req: Request) {
     { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: who } = await db.auth.getUser(auth.replace("Bearer ", ""));
   if (!who.user?.email) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const { data: first, error } = await db.rpc("complete_registration");
+  const { referral = "" } = await req.json().catch(() => ({}));
+  const { data: result, error } = await db.rpc("complete_registration", { ref: String(referral).slice(0, 60) });
   if (error) return Response.json({ error: "Not saved" }, { status: 500 });
-  if (first) {
+  if (result === "invalid") return Response.json({ error: "Invalid agent referral ID." }, { status: 400 });
+  if (result === "locked") return Response.json({ error: "Too many attempts. Please contact us." }, { status: 429 });
+  if (result === "ok") {
     // The activation code is deliberately never emailed.
     await sendMail(who.user.email, "Registration complete",
       ["Your registration is complete and your activation code has been issued.",
