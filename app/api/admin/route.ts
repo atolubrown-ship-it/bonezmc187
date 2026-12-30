@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { sendMail } from "@/lib/email";
 
-const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url",
+const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url", "hero_video_opacity",
   "about", "individuals", "contact_email", "social_url", "sender_name", "email_footer", "privacy", "terms",
   "registered", "received", "fulfilled", "active", "stats_are_sample"];
 const ENV = ["HOSTINGER_SMTP_USER", "HOSTINGER_SMTP_PASSWORD", "SEND_EMAIL_HOOK_SECRET"];

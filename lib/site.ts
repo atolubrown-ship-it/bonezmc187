@@ -11,6 +11,7 @@ const defaults = {
   sender_name: null as string | null, email_footer: null as string | null,
   meta_title: null as string | null, hero_video_url: null as string | null,
   privacy: null as string | null, terms: null as string | null,
+  hero_video_opacity: 75,
   registered: 0, received: 0, fulfilled: 0, active: 0, stats_are_sample: true,
 };
 

@@ -1,5 +1,6 @@
 import MakeAWish from "@/components/MakeAWish";
-import HeroVideo from "@/components/HeroVideo";
+import Hero from "@/components/HeroVideo";
+import Header from "@/components/Header";
 import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
@@ -22,26 +23,10 @@ export default async function Home() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-line bg-ink">
-        <div className="mx-auto max-w-5xl px-6 py-3">
-          <a href="#home" className="flex items-center gap-3 font-display text-2xl">
-            {s.logo_url && <img src={s.logo_url} alt="" className="h-8" />}{s.name}
-          </a>
-          <nav className="flex gap-5 overflow-x-auto text-sm text-muted">{nav}</nav>
-        </div>
-      </header>
+      <Header name={s.name} logo={s.logo_url} />
+      <h1 className="sr-only">{s.name}</h1>
+      <Hero src={s.hero_video_url} poster={s.hero_image_url} opacity={s.hero_video_opacity} />
       <main className="mx-auto max-w-5xl px-6">
-        <section id="home" className="grid items-center gap-10 py-24 md:grid-cols-2">
-          <div>
-            <h1 className="font-display text-6xl leading-none sm:text-7xl">{s.hero_title}</h1>
-            <p className="mb-10 mt-6 text-lg text-muted">{s.description}</p>
-            <a href="#make-a-wish" className={button}>MAKE A WISH</a>
-          </div>
-          {s.hero_video_url ? <HeroVideo src={s.hero_video_url} poster={s.hero_image_url ?? undefined} />
-            : s.hero_image_url
-            ? <img src={s.hero_image_url} alt="" className="aspect-square w-full rounded-xl object-cover" />
-            : <div aria-hidden className="mx-auto aspect-square w-3/4 rounded-full border border-line bg-charcoal" />}
-        </section>
         <section aria-label="Statistics" className={section}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {stats.map(([label, value]) => (

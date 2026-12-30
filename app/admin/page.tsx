@@ -9,6 +9,7 @@ const card = "space-y-2 rounded-xl border border-line bg-card p-4";
 const TABS = ["Dashboard", "Settings", "Reviews", "Messages", "Users", "Email"];
 const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
 const STATS = ["registered", "received", "fulfilled", "active"];
+const NUMBERS = [...STATS, "hero_video_opacity"];
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, any>;
 
 export default function Admin() {
@@ -98,14 +99,14 @@ export default function Admin() {
       {tab === "Settings" && <form className="space-y-3" onSubmit={(e) => {
         e.preventDefault();
         const v = values(e);
-        for (const k of Object.keys(v)) v[k] = STATS.includes(k) ? Number(v[k]) : v[k] || (k.endsWith("_url") || k === "meta_title" ? null : "");
+        for (const k of Object.keys(v)) v[k] = NUMBERS.includes(k) ? Number(v[k]) : v[k] || (k.endsWith("_url") || k === "meta_title" ? null : "");
         v.stats_are_sample = !!v.stats_are_sample;
         act({ action: "settings", data: v });
       }}>
         {Object.keys(s).filter((k) => !["id", "stats_are_sample"].includes(k)).map((k) => (
           <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
             {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
-              : <input name={k} type={STATS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}
+              : <input name={k} type={NUMBERS.includes(k) ? "number" : "text"} min={0} max={k === "hero_video_opacity" ? 100 : undefined} defaultValue={s[k] ?? ""} className={box} />}
           </label>))}
         <label className="flex gap-2"><input name="stats_are_sample" type="checkbox" defaultChecked={s.stats_are_sample} />Statistics are sample figures</label>
         <button className={btn} disabled={busy}>Save settings</button>
