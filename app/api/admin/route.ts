@@ -4,7 +4,8 @@ import { sendMail } from "@/lib/email";
 
 const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url", "hero_video_opacity",
   "about", "individuals", "contact_email", "social_url", "sender_name", "email_footer", "privacy", "terms",
-  "registered", "received", "fulfilled", "active", "stats_are_sample"];
+  "registered", "received", "fulfilled", "active", "stats_are_sample", "sponsor_logos", "hero_fit", "hero_zoom", "hero_x", "hero_y",
+  "reviews_label", "policy_label", "reviews_color", "policy_color", "username_prefix", "username_digits", "username_next"];
 const ENV = ["HOSTINGER_SMTP_USER", "HOSTINGER_SMTP_PASSWORD", "SEND_EMAIL_HOOK_SECRET"];
 
 // Every request is authorised on the server before the service-role client is used.
@@ -44,6 +45,15 @@ export async function POST(req: Request) {
   if (!db) return denied();
   const { action, id, data = {} } = await req.json();
   let error: unknown = null;
+  if (action === "upload_url") {
+    const types: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov" };
+    const ext = types[data.type];
+    if (!ext) return Response.json({ error: "Use PNG, JPG, WebP, MP4 or MOV." }, { status: 400 });
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const signed = await db.storage.from("media").createSignedUploadUrl(path);
+    if (signed.error) return Response.json({ error: "Upload failed. Has 06_design.sql been run?" }, { status: 400 });
+    return Response.json({ path, token: signed.data.token, url: db.storage.from("media").getPublicUrl(path).data.publicUrl });
+  }
   if (action === "settings") {
     const clean = Object.fromEntries(Object.entries(data).filter(([k]) => FIELDS.includes(k)));
     if (Object.entries(clean).some(([k, v]) => k.endsWith("_url") && v && !String(v).startsWith("https://")))

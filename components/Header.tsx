@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 
-const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"],
-  ["individuals", "Individuals"], ["contact", "Contact"]];
+const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"], ["contact", "Contact"]];
 
-export default function Header({ name, logo }: { name: string; logo: string | null }) {
+type Tab = { label: string; color: string };
+type Props = { name: string; logo: string | null; reviews: Tab; policy: Tab };
+const tab = "rounded-l-md border border-white/20 px-2 py-7 text-sm font-semibold tracking-wide text-white [writing-mode:vertical-rl]";
+
+export default function Header({ name, logo, reviews, policy }: Props) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const check = () => setScrolled(window.scrollY > window.innerHeight * 0.6);
@@ -25,10 +28,11 @@ export default function Header({ name, logo }: { name: string; logo: string | nu
           </nav>
         </div>
       </header>
-      <a href="#reviews" style={{ writingMode: "vertical-rl" }}
-        className="fixed right-0 top-1/2 z-20 -translate-y-1/2 rotate-180 rounded-r-md border border-white/20 bg-black/55 px-2 py-4 text-sm font-semibold tracking-wide backdrop-blur">
-        Reviews
-      </a>
+      <div className="fixed right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2 [text-shadow:0_1px_2px_#000]">
+        <a href="#reviews" style={{ backgroundColor: `${reviews.color}cc` }} className={tab}>{reviews.label}</a>
+        <a href="#policy" style={{ backgroundColor: `${policy.color}cc` }} className={tab}
+          onClick={() => document.getElementById("policy")?.setAttribute("open", "")}>{policy.label}</a>
+      </div>
     </>
   );
 }

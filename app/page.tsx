@@ -1,5 +1,6 @@
 import MakeAWish from "@/components/MakeAWish";
 import Hero from "@/components/HeroVideo";
+import Sponsors from "@/components/Sponsors";
 import Header from "@/components/Header";
 import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/site";
@@ -7,11 +8,9 @@ import { supabase } from "@/lib/supabase";
 
 export const revalidate = 60;
 
-const button = "inline-block rounded-md bg-paper px-5 py-3 text-sm font-semibold text-ink";
 const section = "border-t border-line py-20";
 const h2 = "mb-6 font-display text-5xl";
-const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"],
-  ["individuals", "Individuals"], ["reviews", "Reviews"], ["contact", "Contact"]];
+const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"], ["reviews", "Reviews"], ["contact", "Contact"]];
 
 export default async function Home() {
   const s = await getSettings();
@@ -23,9 +22,11 @@ export default async function Home() {
 
   return (
     <>
-      <Header name={s.name} logo={s.logo_url} />
+      <Header name={s.name} logo={s.logo_url} reviews={{ label: s.reviews_label, color: s.reviews_color }}
+        policy={{ label: s.policy_label, color: s.policy_color }} />
       <h1 className="sr-only">{s.name}</h1>
-      <Hero src={s.hero_video_url} poster={s.hero_image_url} opacity={s.hero_video_opacity} />
+      <Hero src={s.hero_video_url} poster={s.hero_image_url} frame={s} />
+      <Sponsors logos={s.sponsor_logos} />
       <main className="mx-auto max-w-5xl px-6">
         <section aria-label="Statistics" className={section}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -43,11 +44,6 @@ export default async function Home() {
         </section>
         <section id="make-a-wish" className={section}>
           <h2 className={h2}>Make a wish</h2><MakeAWish />
-        </section>
-        <section id="individuals" className={section}>
-          <h2 className={h2}>Individuals</h2>
-          <p className="mb-8 max-w-xl text-muted">{s.individuals}</p>
-          <a href="#make-a-wish" className={button}>MAKE A WISH</a>
         </section>
         <section id="reviews" className={section}>
           <h2 className={h2}>Reviews</h2>
@@ -75,7 +71,7 @@ export default async function Home() {
         <div className="mx-auto max-w-5xl space-y-4">
           <p className="font-display text-2xl text-paper">{s.name}</p>
           <nav className="flex flex-wrap gap-4">{nav}</nav>
-          <details><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "Draft: we store your email, username, registration progress and messages you send. Contact us to have them deleted."}</p></details>
+          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "Draft: we store your email, username, registration progress and messages you send. Contact us to have them deleted."}</p></details>
           <details><summary>Terms and Conditions</summary><p className="whitespace-pre-wrap">{s.terms || "Draft: registering does not guarantee that any wish will be fulfilled."}</p></details>
           <p>© {new Date().getFullYear()} {s.name}</p>
         </div>

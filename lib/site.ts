@@ -12,6 +12,8 @@ const defaults = {
   meta_title: null as string | null, hero_video_url: null as string | null,
   privacy: null as string | null, terms: null as string | null,
   hero_video_opacity: 75,
+  sponsor_logos: [] as string[], hero_fit: "cover", hero_zoom: 100, hero_x: 50, hero_y: 50,
+  reviews_label: "Reviews", policy_label: "Policy", reviews_color: "#202020", policy_color: "#303030",
   registered: 0, received: 0, fulfilled: 0, active: 0, stats_are_sample: true,
 };
 
