@@ -64,7 +64,9 @@ export default function MakeAWish() {
       }
       setProfile(row);
       setStep(row?.completed_at ? "progress" : "code");
-    } catch {
+    } catch (e) {
+      const x = e as { code?: string; message?: string };
+      setMessage(`Details: ${x.code ?? ""} ${x.message ?? "unknown error"}`);
       setStep("error");
     } finally {
       loading.current = false;

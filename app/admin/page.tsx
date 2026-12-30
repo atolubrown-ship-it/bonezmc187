@@ -15,8 +15,6 @@ const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormDat
 export default function Admin() {
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState(TABS[0]);
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
@@ -44,24 +42,21 @@ export default function Admin() {
     if (!supabase) return setNote("Supabase isn’t configured.");
     const v = values(e);
     setBusy(true); setNote("");
-    const { error } = sent
-      ? await supabase.auth.verifyOtp({ email, token: v.token.trim(), type: "email" })
-      : await supabase.auth.signInWithOtp({ email: v.email });
+    const { error } = await supabase.auth.signInWithPassword({ email: v.email.trim(), password: v.password });
+    if (error) setNote(error.message); else await load();
     setBusy(false);
-    if (error) return setNote("That didn’t work. Check the details and try again.");
-    if (sent) load(); else { setEmail(v.email); setSent(true); }
   }
 
   if (!data) return (
     <main className="mx-auto max-w-sm space-y-4 px-6 py-20">
       <h1 className="font-display text-4xl">Admin sign in</h1>
       <form onSubmit={signIn} className="space-y-3">
-        {sent ? <input key="t" name="token" aria-label="Code" placeholder="Email code" inputMode="numeric" required className={box} />
-          : <input key="e" name="email" type="email" aria-label="Email" placeholder="Admin email" required className={box} />}
-        <button className={btn} disabled={busy}>{sent ? "Verify" : "Send code"}</button>
+        <input name="email" type="email" autoComplete="username" aria-label="Email" placeholder="Admin email" required className={box} />
+        <input name="password" type="password" autoComplete="current-password" aria-label="Password" placeholder="Password" required className={box} />
+        <button className={btn} disabled={busy}>Sign in</button>
       </form>
       <p role="status">{note}</p>
-      <button className={btn} onClick={async () => { await supabase?.auth.signOut(); setSent(false); setNote(""); }}>Sign out / start again</button>
+      <button className={btn} onClick={async () => { await supabase?.auth.signOut(); setNote(""); }}>Sign out / start again</button>
     </main>
   );
 
@@ -82,7 +77,7 @@ export default function Admin() {
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
       <div className="flex justify-between"><h1 className="font-display text-3xl">Admin</h1>
-        <button className={btn} onClick={async () => { await supabase!.auth.signOut(); setData(null); setSent(false); }}>Sign out</button></div>
+        <button className={btn} onClick={async () => { await supabase!.auth.signOut(); setData(null); }}>Sign out</button></div>
       <nav className="flex gap-2 overflow-x-auto">{TABS.map((t) => (
         <button key={t} className={`${btn} ${t === tab ? "!bg-paper !text-ink" : ""}`} onClick={() => { setTab(t); setNote(""); }}>{t}</button>))}</nav>
       <p role="status" className="text-sm text-muted">{busy ? "Working…" : note}</p>
