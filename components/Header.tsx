@@ -5,7 +5,7 @@ const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wis
 
 type Tab = { label: string; color: string };
 type Props = { name: string; logo: string | null; reviews: Tab; policy: Tab };
-const tab = "rounded-l-md border border-white/20 px-2 py-7 text-sm font-semibold tracking-wide text-white [writing-mode:vertical-rl]";
+const tab = "flex min-h-36 w-9 items-center justify-center rounded-l-md border border-white/20 pt-4 pb-4 text-sm font-semibold tracking-wide text-white [writing-mode:vertical-rl]";
 
 export default function Header({ name, logo, reviews, policy }: Props) {
   const [scrolled, setScrolled] = useState(false);
