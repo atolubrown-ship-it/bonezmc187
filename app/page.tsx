@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 
 export const revalidate = 60;
 
-const section = "border-t border-line py-20";
+const section = "border-t border-line py-[var(--section-pad)]";
 const h2 = "mb-6 font-display text-5xl";
 const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"], ["reviews", "Reviews"], ["contact", "Contact"]];
 
@@ -27,8 +27,8 @@ export default async function Home() {
       <h1 className="sr-only">{s.name}</h1>
       <Hero src={s.hero_video_url} poster={s.hero_image_url} frame={s} />
       <Sponsors logos={s.sponsor_logos} />
-      <main className="mx-auto max-w-5xl px-6">
-        <section aria-label="Statistics" className={section}>
+      <main className="mx-auto max-w-5xl px-6" style={{ "--section-pad": `${Number(s.text.section_padding) || 0}px` } as React.CSSProperties}>
+        {!s.stats_are_sample && <section aria-label="Statistics" className={section}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {stats.map(([label, value]) => (
               <div key={label} className="rounded-xl border border-line bg-card p-5">
@@ -37,18 +37,17 @@ export default async function Home() {
               </div>
             ))}
           </dl>
-          {s.stats_are_sample && <p className="mt-4 text-sm text-muted">Placeholder figures, not real statistics.</p>}
-        </section>
+        </section>}
         <section id="about" className={section}>
           <h2 className={h2}>About</h2><p className="max-w-xl text-muted">{s.about}</p>
         </section>
         <section id="make-a-wish" className={section}>
-          <h2 className={h2}>Make a wish</h2><MakeAWish />
+          <h2 className={h2}>Make a wish</h2><MakeAWish text={s.text} />
         </section>
         <section id="reviews" className={section}>
           <h2 className={h2}>Reviews</h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {!reviews.length && <p className="text-muted">No reviews yet.</p>}
+            {!reviews.length && s.text.reviews_empty && <p className="text-muted">{s.text.reviews_empty}</p>}
             {reviews.map((r) => (
               <figure key={r.id} className="rounded-xl border border-line bg-card p-5">
                 <p aria-label={`${r.rating} out of 5`}>{"★".repeat(r.rating)}</p>
@@ -76,8 +75,8 @@ export default async function Home() {
         <div className="mx-auto max-w-5xl space-y-4">
           <p className="font-display text-2xl text-paper">{s.name}</p>
           <nav className="flex flex-wrap gap-4">{nav}</nav>
-          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "Draft: we store your email, username, registration progress and messages you send. A cookie remembers whether you have watched our video. Contact us to have them deleted."}</p></details>
-          <details><summary>Terms and Conditions</summary><p className="whitespace-pre-wrap">{s.terms || "Draft: registering does not guarantee that any wish will be fulfilled."}</p></details>
+          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "We store your email, username, registration progress and messages you send. A cookie remembers whether you have watched our video. Contact us to have them deleted."}</p></details>
+          <details><summary>Terms and Conditions</summary><p className="whitespace-pre-wrap">{s.terms || "Registering does not guarantee that any wish will be fulfilled."}</p></details>
           <p>© {new Date().getFullYear()} {s.name}</p>
         </div>
       </footer>

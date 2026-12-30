@@ -18,10 +18,10 @@ export async function sendMail(to: string, subject: string, lines: string[], cod
   const footer = s.email_footer || "If you didn’t request this email, you can ignore it.";
   const html = `<!doctype html><html><body style="margin:0;background:#000;font-family:Arial,sans-serif;color:#fff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
-<table role="presentation" width="100%" style="max-width:480px;background:#202020;border:1px solid #303030;border-radius:12px"><tr><td style="padding:28px;text-align:center">
+<table role="presentation" width="100%" style="max-width:480px;background:#202020;border:1px solid #303030;border-radius:12px"><tr><td style="padding:${Number(s.text.email_padding) || 0}px;text-align:center">
 ${logo}<h1 style="font-family:Georgia,serif;font-weight:400;margin:0 0 20px">${esc(s.name)}</h1>
-${lines.map((l) => `<p style="font-size:16px;line-height:1.5">${esc(l)}</p>`).join("")}
-${code ? `<p style="background:#151515;padding:16px;font-size:32px;letter-spacing:6px">${esc(code)}</p>` : ""}
+${lines.map((l) => `<p style="font-size:16px;line-height:1.5;margin:0 0 ${Number(s.text.email_spacing) || 0}px">${esc(l)}</p>`).join("")}
+${code ? `<p style="background:#151515;padding:16px;font-size:${Number(s.text.email_code_size) || 32}px;letter-spacing:6px">${esc(code)}</p>` : ""}
 <p style="color:#a0a0a0;font-size:13px">${esc(footer)}</p></td></tr></table></td></tr></table></body></html>`;
   await transport.sendMail({
     from: { name: env.HOSTINGER_FROM_NAME && !s.sender_name ? env.HOSTINGER_FROM_NAME : s.sender_name || s.name,

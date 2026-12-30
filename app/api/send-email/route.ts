@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getSettings } from "@/lib/site";
 import { sendMail } from "@/lib/email";
 
 // Supabase "Send Email" hook. Supabase creates and checks the OTP; this route only delivers it.
@@ -20,9 +21,9 @@ export async function POST(req: Request) {
   const { user, email_data } = JSON.parse(body);
   const returning = email_data.email_action_type === "magiclink";
   try {
-    await sendMail(user.email, returning ? "Your sign-in code" : "Verify your email",
-      [returning ? "Welcome back. Enter this code to continue." : "Enter this code to verify your email.",
-        "It expires after 10 minutes. Never share it."], email_data.token);
+    const { text } = await getSettings();
+    await sendMail(user.email, returning ? text.email_signin_subject : text.email_verify_subject,
+      [returning ? text.email_signin_line : text.email_verify_line, text.email_expiry_line], email_data.token);
     return Response.json({});
   } catch {
     console.error("Auth email failed to send");

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { TEXT, SiteText } from "@/lib/text";
 
 const defaults = {
   name: "Your Site Name",
@@ -14,10 +15,12 @@ const defaults = {
   hero_video_opacity: 75,
   sponsor_logos: [] as string[], hero_fit: "cover", hero_zoom: 100, hero_x: 50, hero_y: 50,
   reviews_label: "Reviews", policy_label: "Policy", reviews_color: "#202020", policy_color: "#303030",
+  site_text: {} as Partial<SiteText>,
   registered: 0, received: 0, fulfilled: 0, active: 0, stats_are_sample: true,
 };
 
-export async function getSettings(): Promise<typeof defaults> {
+export async function getSettings(): Promise<typeof defaults & { text: SiteText }> {
   const res = await supabase?.from("site_settings").select("*").maybeSingle();
-  return { ...defaults, ...(res?.data ?? {}) };
+  const merged: typeof defaults = { ...defaults, ...(res?.data ?? {}) };
+  return { ...merged, text: { ...TEXT, ...merged.site_text } };
 }

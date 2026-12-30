@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { motion } from "framer-motion";
 import { z } from "zod";
+import type { SiteText } from "@/lib/text";
 import { supabase } from "@/lib/supabase";
 
 type Profile = { username: string; created_at: string; code_issued_at: string | null; completed_at: string | null };
@@ -17,7 +18,7 @@ const field = "w-full rounded-md border border-line bg-charcoal px-4 py-3 text-b
 const primary = "w-full rounded-md bg-paper px-4 py-3 font-semibold text-ink disabled:opacity-50";
 const quiet = "text-sm text-muted underline underline-offset-4 disabled:no-underline";
 
-export default function MakeAWish() {
+export default function MakeAWish({ text }: { text: SiteText }) {
   const [step, setStep] = useState<Step>("loading");
   const [email, setEmail] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -115,27 +116,27 @@ export default function MakeAWish() {
   if (!supabase) return <p className="text-muted">Registration isn’t connected yet.</p>;
 
   return (
-    <motion.div key={step === "otp" ? "email" : step} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      className="max-w-md space-y-4 rounded-xl border border-line bg-card p-6">
+    <motion.div key={step === "otp" ? "email" : step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: Number(text.form_padding) || 0 }}
+      className="max-w-md space-y-4 rounded-xl border border-line bg-card">
       {step === "loading" && <p className="text-muted">Checking your progress…</p>}
 
       {(step === "email" || step === "otp") && (
-        <form noValidate className="space-y-3" onSubmit={otpForm.handleSubmit(verify)}>
+        <form noValidate className="flex flex-col" style={{ gap: Number(text.form_spacing) || 0 }} onSubmit={otpForm.handleSubmit(verify)}>
           <label className="block space-y-2">
-            <span className="text-lg font-semibold">Verify your email *</span>
-            <input type="email" autoComplete="email" placeholder="Email address" className={`${field} rounded-xl`}
+            <span className="text-lg font-semibold">{text.form_title}</span>
+            <input type="email" autoComplete="email" placeholder={text.form_email} className={`${field} rounded-xl`}
               {...emailForm.register("email", { onChange: () => { setStep("email"); setMessage(""); } })} />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!validEmail || busy || wait > 0} onClick={() => send(typed.trim())}
               className="rounded-xl bg-paper px-3 py-3 font-semibold text-ink disabled:bg-line disabled:text-muted">
-              {wait > 0 ? `Resend in ${wait}s` : step === "otp" ? "Resend code" : "Request code"}
+              {wait > 0 ? `Resend in ${wait}s` : step === "otp" ? text.form_resend : text.form_request}
             </button>
-            <input inputMode="numeric" autoComplete="one-time-code" aria-label="Email code" placeholder="Email code"
+            <input inputMode="numeric" autoComplete="one-time-code" aria-label={text.form_code} placeholder={text.form_code}
               disabled={step !== "otp"} className={`${field} min-w-0 rounded-xl disabled:opacity-50`} {...otpForm.register("token")} />
           </div>
-          {step === "otp" && <p className="text-sm text-muted">Code sent to {email}. It expires after 10 minutes.</p>}
-          <button className={`${primary} rounded-xl`} disabled={step !== "otp" || busy}>Verify</button>
+          {step === "otp" && <p className="text-sm text-muted">Code sent to {email}. {text.form_expiry}</p>}
+          <button className={`${primary} rounded-xl`} disabled={step !== "otp" || busy}>{text.form_verify}</button>
         </form>
       )}
 
@@ -173,10 +174,10 @@ export default function MakeAWish() {
             else setMessage((await res.json().catch(() => ({}))).error ?? "We couldn’t save that. Try again.");
           }}>
             <label className="block space-y-2">
-              <span className="font-semibold">Enter your agent’s referral ID *</span>
+              <span className="font-semibold">{text.form_agent}</span>
               <input required value={referral} onChange={(e) => setReferral(e.target.value)} className={`${field} rounded-xl`} />
             </label>
-            <button className={`${primary} rounded-xl`} disabled={busy}>Continue Your Progress</button>
+            <button className={`${primary} rounded-xl`} disabled={busy}>{text.form_continue}</button>
           </form>
         </>
       )}

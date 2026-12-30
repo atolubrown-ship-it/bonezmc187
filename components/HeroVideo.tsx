@@ -18,7 +18,8 @@ export default function Hero({ src, poster, frame }: Props) {
   // "ready" = not yet watched. "done" = used up.
   const [state, setState] = useState<"checking" | "ready" | "playing" | "paused" | "done">("checking");
   const style = frameStyle(frame);
-  const visible = state === "playing" || state === "paused";
+  const used = state === "done";
+  const rewind = () => { if (ref.current) ref.current.currentTime = 0.1; };
 
   useEffect(() => {
     if (!src) return;
@@ -42,18 +43,17 @@ export default function Hero({ src, poster, frame }: Props) {
 
   return (
     <section id="home" className="relative flex min-h-svh items-end justify-center overflow-hidden bg-ink">
-      {poster && !visible && <img src={poster} alt="" style={style} className="absolute inset-0 h-full w-full" />}
-      {/* Invisible until the visitor taps Watch, so no browser can draw its own play button. */}
-      {src && state !== "done" && (
-        <video ref={ref} src={src} playsInline preload="auto" disablePictureInPicture disableRemotePlayback
-          onEnded={() => setState("done")} onError={() => setState("done")}
-          style={{ ...style, opacity: visible ? style.opacity : 0 }} className="pointer-events-none absolute inset-0 h-full w-full" />
-      )}
+      {/* Always on screen: the first frame is the thumbnail, before and after watching. */}
+      {src ? (
+        <video ref={ref} src={src} poster={poster ?? undefined} playsInline preload="auto" disablePictureInPicture disableRemotePlayback
+          onLoadedMetadata={rewind} onEnded={() => { setState("done"); rewind(); }} onError={() => setState("done")}
+          style={style} className="pointer-events-none absolute inset-0 h-full w-full" />
+      ) : poster ? <img src={poster} alt="" style={style} className="absolute inset-0 h-full w-full" /> : null}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
       <div className="relative flex flex-col items-center gap-4 px-6 pb-20">
-        {src && state !== "done" && state !== "checking" && (
-          <motion.button whileTap={{ scale: 0.95 }} onClick={toggle}
-            className="flex min-w-32 items-center justify-center gap-2 rounded-full border border-white/40 bg-black/30 px-6 py-2.5 text-sm font-semibold backdrop-blur">
+        {src && (
+          <motion.button whileTap={{ scale: 0.95 }} onClick={toggle} disabled={used || state === "checking"}
+            className="flex min-w-32 items-center justify-center gap-2 rounded-full border border-white/40 bg-black/30 px-6 py-2.5 text-sm font-semibold backdrop-blur disabled:cursor-not-allowed disabled:opacity-40">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span key={state === "playing" ? "pause" : "watch"} className="flex items-center gap-2"
                 initial={{ opacity: 0, scale: 0.5, rotate: -45 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}

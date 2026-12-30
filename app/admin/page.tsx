@@ -2,13 +2,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import DesignTab, { DESIGN_KEYS } from "@/components/DesignTab";
+import { TEXT } from "@/lib/text";
 import { supabase } from "@/lib/supabase";
 
 const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-base";
 const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
 const card = "space-y-2 rounded-xl border border-line bg-card p-4";
-const TABS = ["Dashboard", "Settings", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
-const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
+const TABS = ["Dashboard", "Settings", "Text", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
+const LONG = ["description", "about", "individuals", "site_text", "privacy", "terms", "email_footer"];
 const STATS = ["registered", "received", "fulfilled", "active"];
 const NUMBERS = STATS;
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, any>;
@@ -104,11 +105,18 @@ export default function Admin() {
             {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
               : <input name={k} type={NUMBERS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}
           </label>))}
-        <label className="flex gap-2"><input name="stats_are_sample" type="checkbox" defaultChecked={s.stats_are_sample} />Statistics are sample figures</label>
+        <label className="flex gap-2"><input name="stats_are_sample" type="checkbox" defaultChecked={s.stats_are_sample} />Hide statistics (tick while the figures aren’t real)</label>
         <button className={btn} disabled={busy}>Save settings</button>
       </form>}
 
       {tab === "Design" && <DesignTab settings={s} api={api} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
+
+      {tab === "Text" && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "settings", data: { site_text: values(e) } }, "Published."); }}>
+        {Object.entries(TEXT).map(([k, fallback]) => (
+          <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
+            <input name={k} defaultValue={s.site_text?.[k] ?? fallback} className={box} /></label>))}
+        <button className={btn} disabled={busy}>Publish</button>
+      </form>}
 
       {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
 

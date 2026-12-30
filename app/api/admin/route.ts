@@ -4,7 +4,7 @@ import { sendMail } from "@/lib/email";
 
 const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url", "hero_video_opacity",
   "about", "individuals", "contact_email", "social_url", "sender_name", "email_footer", "privacy", "terms",
-  "registered", "received", "fulfilled", "active", "stats_are_sample", "sponsor_logos", "hero_fit", "hero_zoom", "hero_x", "hero_y",
+  "registered", "received", "fulfilled", "active", "stats_are_sample", "site_text", "sponsor_logos", "hero_fit", "hero_zoom", "hero_x", "hero_y",
   "reviews_label", "policy_label", "reviews_color", "policy_color", "username_prefix", "username_digits", "username_next"];
 const ENV = ["HOSTINGER_SMTP_USER", "HOSTINGER_SMTP_PASSWORD", "SEND_EMAIL_HOOK_SECRET"];
 
