@@ -1,6 +1,140 @@
-import { notFound } from "next/navigation";
+"use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-// The admin portal stays unreachable until real authentication exists.
-export default function AdminPage() {
-  notFound();
+const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-base";
+const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
+const card = "space-y-2 rounded-xl border border-line bg-card p-4";
+const TABS = ["Dashboard", "Settings", "Reviews", "Messages", "Users", "Email"];
+const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
+const STATS = ["registered", "received", "fulfilled", "active"];
+const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, any>;
+
+export default function Admin() {
+  const [data, setData] = useState<any>(null);
+  const [tab, setTab] = useState(TABS[0]);
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const api = useCallback(async (body?: object) => {
+    const session = (await supabase?.auth.getSession())?.data.session;
+    if (!session) return null;
+    const res = await fetch("/api/admin", { method: body ? "POST" : "GET", cache: "no-store",
+      headers: { Authorization: `Bearer ${session.access_token}` }, body: body && JSON.stringify(body) });
+    const json = await res.json().catch(() => ({ error: "Server error" }));
+    if (!res.ok) { setNote(json.error); return null; }
+    return json;
+  }, []);
+  const load = useCallback(async () => setData(await api()), [api]);
+  useEffect(() => { load(); }, [load]);
+
+  async function act(body: object, done = "Saved.") {
+    setBusy(true); setNote("");
+    if (await api(body)) { setNote(done); await load(); }
+    setBusy(false);
+  }
+
+  async function signIn(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!supabase) return setNote("Supabase isn’t configured.");
+    const v = values(e);
+    setBusy(true); setNote("");
+    const { error } = sent
+      ? await supabase.auth.verifyOtp({ email, token: v.token.trim(), type: "email" })
+      : await supabase.auth.signInWithOtp({ email: v.email });
+    setBusy(false);
+    if (error) return setNote("That didn’t work. Check the details and try again.");
+    if (sent) load(); else { setEmail(v.email); setSent(true); }
+  }
+
+  if (!data) return (
+    <main className="mx-auto max-w-sm space-y-4 px-6 py-20">
+      <h1 className="font-display text-4xl">Admin sign in</h1>
+      <form onSubmit={signIn} className="space-y-3">
+        {sent ? <input key="t" name="token" aria-label="Code" placeholder="Email code" inputMode="numeric" required className={box} />
+          : <input key="e" name="email" type="email" aria-label="Email" placeholder="Admin email" required className={box} />}
+        <button className={btn} disabled={busy}>{sent ? "Verify" : "Send code"}</button>
+      </form>
+      <p role="status">{note}</p>
+      <button className={btn} onClick={async () => { await supabase?.auth.signOut(); setSent(false); setNote(""); }}>Sign out / start again</button>
+    </main>
+  );
+
+  const s = data.settings;
+  const done = data.users.filter((u: any) => u.completed_at).length;
+  const reviewForm = (r: any) => (
+    <form key={r.id ?? `new-${data.reviews.length}`} className={card}
+      onSubmit={(e) => { e.preventDefault(); act({ action: "review_save", id: r.id, data: values(e) }); }}>
+      <input name="name" aria-label="Reviewer" placeholder="Reviewer name" defaultValue={r.name} required className={box} />
+      <textarea name="body" aria-label="Review" placeholder="Review text" defaultValue={r.body} required className={box} />
+      <input name="rating" aria-label="Rating" type="number" min={1} max={5} defaultValue={r.rating ?? 5} className={box} />
+      <label className="flex gap-2"><input name="published" type="checkbox" defaultChecked={r.published} />Published</label>
+      <button className={btn} disabled={busy}>{r.id ? "Save review" : "Add review"}</button>
+      {r.id && <button type="button" className={btn} onClick={() => confirm("Delete this review?") && act({ action: "review_delete", id: r.id }, "Deleted.")}>Delete</button>}
+    </form>
+  );
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <div className="flex justify-between"><h1 className="font-display text-3xl">Admin</h1>
+        <button className={btn} onClick={async () => { await supabase!.auth.signOut(); setData(null); setSent(false); }}>Sign out</button></div>
+      <nav className="flex gap-2 overflow-x-auto">{TABS.map((t) => (
+        <button key={t} className={`${btn} ${t === tab ? "!bg-paper !text-ink" : ""}`} onClick={() => { setTab(t); setNote(""); }}>{t}</button>))}</nav>
+      <p role="status" className="text-sm text-muted">{busy ? "Working…" : note}</p>
+
+      {tab === "Dashboard" && <>
+        <div className="grid grid-cols-2 gap-3">{[["Real registrations", data.users.length], ["Completed", done],
+          ["Unread messages", data.messages.filter((m: any) => !m.read).length], ["Published reviews", data.reviews.filter((r: any) => r.published).length],
+          ...STATS.map((k) => [`Homepage: ${k}`, s[k]])].map(([l, v]) => (
+          <div key={l} className={card}><p className="text-3xl">{v}</p><p className="text-sm text-muted">{l}</p></div>))}</div>
+        <h2>Recent registrations</h2>
+        {data.users.slice(0, 5).map((u: any) => <p key={u.user_id} className="text-sm text-muted">{u.username}, {new Date(u.created_at).toLocaleString()}</p>)}
+      </>}
+
+      {tab === "Settings" && <form className="space-y-3" onSubmit={(e) => {
+        e.preventDefault();
+        const v = values(e);
+        for (const k of Object.keys(v)) v[k] = STATS.includes(k) ? Number(v[k]) : v[k] || (k.endsWith("_url") || k === "meta_title" ? null : "");
+        v.stats_are_sample = !!v.stats_are_sample;
+        act({ action: "settings", data: v });
+      }}>
+        {Object.keys(s).filter((k) => !["id", "stats_are_sample"].includes(k)).map((k) => (
+          <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
+            {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
+              : <input name={k} type={STATS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}
+          </label>))}
+        <label className="flex gap-2"><input name="stats_are_sample" type="checkbox" defaultChecked={s.stats_are_sample} />Statistics are sample figures</label>
+        <button className={btn} disabled={busy}>Save settings</button>
+      </form>}
+
+      {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
+
+      {tab === "Messages" && (data.messages.length ? data.messages.map((m: any) => (
+        <details key={m.id} className={card}>
+          <summary>{m.read ? "" : "(New) "}{m.name}, {m.email}</summary>
+          <p className="whitespace-pre-wrap">{m.message}</p>
+          {!m.read && <button className={btn} onClick={() => act({ action: "message_read", id: m.id })}>Mark as read</button>}
+          <button className={btn} onClick={() => confirm("Delete this message?") && act({ action: "message_delete", id: m.id }, "Deleted.")}>Delete</button>
+        </details>)) : <p>No messages yet.</p>)}
+
+      {tab === "Users" && <>
+        <input aria-label="Search" placeholder="Search email or username" className={box} value={query} onChange={(e) => setQuery(e.target.value)} />
+        {data.users.filter((u: any) => `${u.email} ${u.username}`.toLowerCase().includes(query.toLowerCase())).map((u: any) => (
+          <div key={u.user_id} className={card}>
+            <p>{u.username}</p><p className="break-all text-sm text-muted">{u.email}</p>
+            <p className="text-sm">{u.completed_at ? "Completed" : u.code_issued_at ? "Code issued" : "Username generated"}, joined {new Date(u.created_at).toLocaleDateString()}</p>
+            {u.code_issued_at && <button className={btn} onClick={() => confirm("The old code will stop working. Continue?") && act({ action: "reset_code", id: u.user_id }, "Code reset.")}>Reset activation code</button>}
+          </div>))}
+      </>}
+
+      {tab === "Email" && <div className={card}>
+        <p>{data.missing.length ? `Missing: ${data.missing.join(", ")}` : "Email variables are set."}</p>
+        <button className={btn} disabled={busy} onClick={() => act({ action: "test_email" }, "Test sent to the admin email.")}>Send test email</button>
+      </div>}
+    </main>
+  );
 }

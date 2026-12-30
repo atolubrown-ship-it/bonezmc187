@@ -1,0 +1,66 @@
+import { createClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
+import { sendMail } from "@/lib/email";
+
+const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url",
+  "about", "individuals", "contact_email", "social_url", "sender_name", "email_footer", "privacy", "terms",
+  "registered", "received", "fulfilled", "active", "stats_are_sample"];
+const ENV = ["HOSTINGER_SMTP_USER", "HOSTINGER_SMTP_PASSWORD", "SEND_EMAIL_HOOK_SECRET"];
+
+// Every request is authorised on the server before the service-role client is used.
+async function authorise(req: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const token = req.headers.get("authorization")?.replace("Bearer ", "");
+  if (!url || !key || !owner || !token) return null;
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const { data } = await db.auth.getUser(token);
+  return data.user?.email_confirmed_at && data.user.email?.toLowerCase() === owner ? db : null;
+}
+const denied = () => Response.json({ error: "Not authorised" }, { status: 403 });
+
+export async function GET(req: Request) {
+  const db = await authorise(req);
+  if (!db) return denied();
+  const [settings, reviews, messages, profiles, users] = await Promise.all([
+    db.from("site_settings").select("*").single(),
+    db.from("reviews").select("*").order("id", { ascending: false }),
+    db.from("contact_messages").select("*").order("id", { ascending: false }).limit(100),
+    db.from("profiles").select("user_id, username, created_at, code_issued_at, completed_at").order("created_at", { ascending: false }),
+    db.auth.admin.listUsers({ perPage: 1000 }),
+  ]);
+  const failed = [settings, reviews, messages, profiles, users].find((r) => r.error);
+  if (failed) return Response.json({ error: "Could not load data. Have the SQL files been run?" }, { status: 500 });
+  const emails = new Map(users.data.users.map((u) => [u.id, u.email]));
+  return Response.json({
+    settings: settings.data, reviews: reviews.data, messages: messages.data,
+    users: profiles.data!.map((p) => ({ ...p, email: emails.get(p.user_id) ?? "" })),
+    missing: ENV.filter((n) => !process.env[n]),
+  });
+}
+
+export async function POST(req: Request) {
+  const db = await authorise(req);
+  if (!db) return denied();
+  const { action, id, data = {} } = await req.json();
+  let error: unknown = null;
+  if (action === "settings") {
+    const clean = Object.fromEntries(Object.entries(data).filter(([k]) => FIELDS.includes(k)));
+    if (Object.entries(clean).some(([k, v]) => k.endsWith("_url") && v && !String(v).startsWith("https://")))
+      return Response.json({ error: "Links must start with https://" }, { status: 400 });
+    ({ error } = await db.from("site_settings").update(clean).eq("id", 1));
+  } else if (action === "review_save") {
+    const row = { name: data.name, body: data.body, rating: Number(data.rating), published: !!data.published };
+    ({ error } = id ? await db.from("reviews").update(row).eq("id", id) : await db.from("reviews").insert(row));
+  } else if (action === "review_delete") ({ error } = await db.from("reviews").delete().eq("id", id));
+  else if (action === "message_read") ({ error } = await db.from("contact_messages").update({ read: true }).eq("id", id));
+  else if (action === "message_delete") ({ error } = await db.from("contact_messages").delete().eq("id", id));
+  else if (action === "reset_code")
+    ({ error } = await db.from("profiles").update({ code_hash: null, code_issued_at: null, completed_at: null }).eq("user_id", id));
+  else if (action === "test_email")
+    await sendMail(process.env.ADMIN_EMAIL!, "Email test", ["This is a sample code."], "123456").catch((e) => (error = e));
+  else error = "unknown";
+  if (error) return Response.json({ error: "That action failed. Check the values and configuration." }, { status: 400 });
+  revalidatePath("/", "layout");
+  return Response.json({ ok: true });
+}

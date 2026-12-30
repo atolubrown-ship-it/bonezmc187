@@ -1,19 +1,20 @@
-import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
-import type { ReactNode } from "react";
-import { siteConfig } from "@/config/site";
-import "@/styles/globals.css";
+import type { Metadata } from "next";
+import { Instrument_Serif, Manrope } from "next/font/google";
+import { getSettings } from "@/lib/site";
+import "./globals.css";
 
-// Downloaded at build time and self-hosted: visitors never contact Google.
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
+const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-instrument" });
 
-export const metadata: Metadata = { title: siteConfig.name };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return { title: s.meta_title || s.name, description: s.description };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={siteConfig.defaultLocale} className={inter.variable}>
-      <body>{children}</body>
+    <html lang="en" className={`${manrope.variable} ${instrument.variable}`}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }

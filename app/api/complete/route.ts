@@ -1,0 +1,19 @@
+import { createClient } from "@supabase/supabase-js";
+import { sendMail } from "@/lib/email";
+
+export async function POST(req: Request) {
+  const auth = req.headers.get("authorization") ?? "";
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+  const { data: who } = await db.auth.getUser(auth.replace("Bearer ", ""));
+  if (!who.user?.email) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const { data: first, error } = await db.rpc("complete_registration");
+  if (error) return Response.json({ error: "Not saved" }, { status: 500 });
+  if (first) {
+    // The activation code is deliberately never emailed.
+    await sendMail(who.user.email, "Registration complete",
+      ["Your registration is complete and your activation code has been issued.",
+        "Return to the website any time to see your progress."]).catch(() => console.error("Confirmation email failed"));
+  }
+  return Response.json({ ok: true });
+}

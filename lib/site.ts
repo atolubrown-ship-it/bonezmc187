@@ -1,0 +1,20 @@
+import { supabase } from "@/lib/supabase";
+
+const defaults = {
+  name: "Your Site Name",
+  description: "Register, receive your activation code and follow your progress.",
+  logo_url: null as string | null, hero_image_url: null as string | null,
+  hero_title: "Tell us you’re ready to wish",
+  about: "Verify your email, get your username and follow your progress.",
+  individuals: "Anyone with an email address can take part.",
+  contact_email: null as string | null, social_url: null as string | null,
+  sender_name: null as string | null, email_footer: null as string | null,
+  meta_title: null as string | null, hero_video_url: null as string | null,
+  privacy: null as string | null, terms: null as string | null,
+  registered: 0, received: 0, fulfilled: 0, active: 0, stats_are_sample: true,
+};
+
+export async function getSettings(): Promise<typeof defaults> {
+  const res = await supabase?.from("site_settings").select("*").maybeSingle();
+  return { ...defaults, ...(res?.data ?? {}) };
+}
