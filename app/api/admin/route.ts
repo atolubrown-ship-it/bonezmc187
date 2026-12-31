@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { refreshGerman } from "@/lib/translate";
+import { newOnly, parseReviews } from "@/lib/import-reviews";
 import { sendMail } from "@/lib/email";
 
 const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url", "hero_video_opacity",
@@ -68,7 +69,30 @@ export async function POST(req: Request) {
     if (!error && codes.length) ({ error } = await db.from("agent_ids").insert(codes.map((code) => ({ code }))));
   } else if (action === "review_save") {
     const row = { name: data.name, body: data.body, rating: Number(data.rating), published: !!data.published };
+    if (row.published && /\[\s*sample/i.test(String(row.body)))
+      return Response.json({ error: "This is still a sample. Replace it with a real person’s feedback before publishing." }, { status: 400 });
     ({ error } = id ? await db.from("reviews").update(row).eq("id", id) : await db.from("reviews").insert(row));
+  } else if (action === "review_import") {
+    // Insert only: existing reviews are never changed or removed.
+    let incoming;
+    try { incoming = parseReviews(JSON.stringify(data.reviews ?? [])).valid; }
+    catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
+    const existing: { name: string; body: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = await db.from("reviews").select("name, body").order("id").range(from, from + 999);
+      if (page.error) return Response.json({ error: page.error.message }, { status: 500 });
+      existing.push(...page.data);
+      if (page.data.length < 1000) break;
+    }
+    const rows = newOnly(existing, incoming).map((r) => ({ ...r, published: false }));
+    if (rows.length) {
+      const saved = await db.from("reviews").insert(rows);
+      if (saved.error) return Response.json({ error: saved.error.message }, { status: 400 });
+    }
+    let note = "";
+    await refreshGerman(db).catch((e) => (note = `Translation failed: ${e.message}`));
+    revalidatePath("/", "layout");
+    return Response.json({ imported: rows.length, duplicates: incoming.length - rows.length, warning: note });
   } else if (action === "review_delete") ({ error } = await db.from("reviews").delete().eq("id", id));
   else if (action === "message_read") ({ error } = await db.from("contact_messages").update({ read: true }).eq("id", id));
   else if (action === "message_delete") ({ error } = await db.from("contact_messages").delete().eq("id", id));

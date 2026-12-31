@@ -29,7 +29,7 @@ export const tr = (lang: string, s: string) => lang !== "de" ? s : s.startsWith(
 
 export const TEXT_DE: Partial<SiteText> = {
   reviews_more: "", reviews_empty: "",
-  form_title: "Bestätige deine E-Mail-Adresse *", form_email: "E-Mail-Adresse", form_request: "Code anfordern", form_resend: "Code erneut senden",
+  form_title: "Bestätige deine E-Mail-Adresse *", form_email: "E-Mail-Adresse", form_request: "Code anfordern", form_resend: "Erneut senden",
   form_code: "Code eingeben", form_verify: "Bestätigen", form_expiry: "Der Code ist 10 Minuten gültig.",
   form_agent: "Empfehlungs-ID deines Agenten *", form_continue: "Weiter zu deinem Stand",
   email_verify_subject: "Bestätige deine E-Mail-Adresse", email_signin_subject: "Dein Anmeldecode",

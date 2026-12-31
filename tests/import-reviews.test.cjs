@@ -1,0 +1,12 @@
+const assert = require("node:assert");
+const { parseReviews, newOnly } = require(process.argv[2]);
+const a = { name: "A", body: "Good  show", rating: 5 };
+assert.equal(parseReviews(JSON.stringify([a])).valid.length, 1);
+assert.equal(parseReviews(JSON.stringify({ reviews: [{ username: "B", text: "Nice", stars: "4" }, { name: "C" }] })).invalid.length, 1);
+assert.throws(() => parseReviews("{bad"), /valid JSON/);
+assert.throws(() => parseReviews("  "), /empty/);
+assert.throws(() => parseReviews("[]"), /No list/);
+assert.equal(newOnly([{ name: "a", body: "good show" }], [a]).length, 0);
+assert.equal(newOnly([], [a, a]).length, 1);
+assert.equal(newOnly([{ name: "Old", body: "Kept" }], [a]).length, 1);
+console.log("8 checks passed");

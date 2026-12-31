@@ -6,7 +6,7 @@ export async function refreshGerman(db: any) {
   if (!key) return;
   const { data: s } = await db.from("site_settings").select("*").single();
   if (s?.language !== "de") return;
-  const { data: reviews } = await db.from("reviews").select("id, body");
+  const { data: reviews } = await db.from("reviews").select("id, body").eq("published", true);
   const fields = ["description", "about", "privacy", "terms", "email_footer"].filter((k) => s[k]);
   const source: string[] = [...fields.map((k) => s[k]), ...(reviews ?? []).map((r: any) => r.body)];
   const out: string[] = [];

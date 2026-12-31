@@ -129,13 +129,13 @@ export default function MakeAWish({ text }: { text: SiteText }) {
             <input type="email" autoComplete="email" placeholder={text.form_email} className={`${field} rounded-xl`}
               {...emailForm.register("email", { onChange: () => { setStep("email"); setMessage(""); } })} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[max-content_minmax(0,1fr)] gap-2">
             <button type="button" disabled={!validEmail || busy || wait > 0} onClick={() => send(typed.trim())}
-              className="rounded-xl bg-paper px-3 py-3 font-semibold text-ink disabled:bg-line disabled:text-muted">
+              className="whitespace-nowrap rounded-xl bg-paper px-3 py-3 text-sm font-semibold text-ink disabled:bg-line disabled:text-muted">
               {wait > 0 ? `${tr("Resend in")} ${wait}s` : step === "otp" ? text.form_resend : text.form_request}
             </button>
             <input inputMode="numeric" autoComplete="one-time-code" aria-label={text.form_code} placeholder={text.form_code}
-              disabled={step !== "otp"} className={`${field} min-w-0 rounded-xl disabled:opacity-50`} {...otpForm.register("token")} />
+              disabled={step !== "otp"} className={`${field} min-w-0 rounded-xl !px-3 disabled:opacity-50`} {...otpForm.register("token")} />
           </div>
           {step === "otp" && <p className="text-sm text-muted">{tr("Code sent to")} {email}. {text.form_expiry}</p>}
           <button className={`${primary} rounded-xl`} disabled={step !== "otp" || busy}>{text.form_verify}</button>

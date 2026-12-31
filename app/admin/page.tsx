@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import DesignTab, { DESIGN_KEYS } from "@/components/DesignTab";
 import LanguageTab from "@/components/LanguageTab";
+import ImportReviews from "@/components/ImportReviews";
 import TextTab from "@/components/TextTab";
 import { supabase } from "@/lib/supabase";
 
@@ -71,6 +72,7 @@ export default function Admin() {
   const reviewForm = (r: any) => (
     <form key={r.id ?? `new-${data.reviews.length}`} className={card}
       onSubmit={(e) => { e.preventDefault(); act({ action: "review_save", id: r.id, data: values(e) }); }}>
+      {r.id && <p className="text-sm text-muted">{r.published ? "Published" : "Draft"}</p>}
       <input name="name" aria-label="Reviewer" placeholder="Username, e.g. BonusMC11" defaultValue={r.name} required className={box} />
       <textarea name="body" aria-label="Review" placeholder="Review text" defaultValue={r.body} required className={box} />
       <input name="rating" aria-label="Rating" type="number" min={1} max={5} defaultValue={r.rating ?? 5} className={box} />
@@ -122,7 +124,7 @@ export default function Admin() {
 
       {tab === "Language" && <LanguageTab settings={s} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
-      {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
+      {tab === "Reviews" && <><ImportReviews api={api} reload={load} />{reviewForm({})}{data.reviews.map(reviewForm)}</>}
 
       {tab === "Agents" && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "agents_save", data: values(e) }); }}>
         <label className="block text-sm">Agent referral IDs, one per line
