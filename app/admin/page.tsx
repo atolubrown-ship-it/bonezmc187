@@ -38,7 +38,8 @@ export default function Admin() {
 
   async function act(body: object, done = "Saved.") {
     setBusy(true); setNote("");
-    if (await api(body)) { setNote(done); await load(); }
+    const result = await api(body);
+    if (result) { await load(); setNote(result.warning || done); }
     setBusy(false);
   }
 
@@ -119,7 +120,7 @@ export default function Admin() {
 
       {tab === "Text" && <TextTab settings={s} busy={busy} publish={(site_text) => act({ action: "settings", data: s.language === "de" ? { german: { ...s.german, text: site_text } } : { site_text } }, "Published.")} />}
 
-      {tab === "Language" && <LanguageTab settings={s} reviews={data.reviews} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
+      {tab === "Language" && <LanguageTab settings={s} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
       {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
 

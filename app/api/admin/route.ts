@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { refreshGerman } from "@/lib/translate";
 import { sendMail } from "@/lib/email";
 
 const FIELDS = ["name", "meta_title", "description", "logo_url", "hero_title", "hero_image_url", "hero_video_url", "hero_video_opacity",
@@ -76,7 +77,13 @@ export async function POST(req: Request) {
   else if (action === "test_email")
     await sendMail(process.env.ADMIN_EMAIL!, "Email test", ["This is a sample code."], "123456").catch((e) => (error = e));
   else error = "unknown";
-  if (error) return Response.json({ error: "That action failed. Check the values and configuration." }, { status: 400 });
+  if (error) {
+    const reason = (error as { message?: string }).message ?? "Check the values and configuration.";
+    return Response.json({ error: `That action failed: ${reason}` }, { status: 400 });
+  }
+  let warning = "";
+  if (action === "settings" || action === "review_save")
+    await refreshGerman(db).catch((e) => (warning = `Saved, but translation failed: ${e.message}`));
   revalidatePath("/", "layout");
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, warning });
 }
