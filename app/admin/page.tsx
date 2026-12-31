@@ -9,8 +9,10 @@ const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-bas
 const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
 const card = "space-y-2 rounded-xl border border-line bg-card p-4";
 const TABS = ["Dashboard", "Settings", "Text", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
-const LONG = ["description", "about", "individuals", "hero_image_url", "site_text", "privacy", "terms", "email_footer"];
-const STATS = ["registered", "received", "fulfilled", "active"];
+const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
+// "active" stores the goal and "fulfilled" stores ongoing wishes, so no database change is needed.
+const STATS = ["active", "registered", "received", "fulfilled"];
+const STAT_LABELS: Record<string, string> = { active: "Goal", registered: "Registered members", received: "Wishes received", fulfilled: "Ongoing wishes" };
 const NUMBERS = STATS;
 const values = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, any>;
 
@@ -87,7 +89,7 @@ export default function Admin() {
       {tab === "Dashboard" && <>
         <div className="grid grid-cols-2 gap-3">{[["Real registrations", data.users.length], ["Completed", done],
           ["Unread messages", data.messages.filter((m: any) => !m.read).length], ["Published reviews", data.reviews.filter((r: any) => r.published).length],
-          ...STATS.map((k) => [`Homepage: ${k}`, s[k]])].map(([l, v]) => (
+          ...STATS.map((k) => [`Homepage: ${STAT_LABELS[k]}`, s[k]])].map(([l, v]) => (
           <div key={l} className={card}><p className="text-3xl">{v}</p><p className="text-sm text-muted">{l}</p></div>))}</div>
         <h2>Recent registrations</h2>
         {data.users.slice(0, 5).map((u: any) => <p key={u.user_id} className="text-sm text-muted">{u.username}, {new Date(u.created_at).toLocaleString()}</p>)}
@@ -100,7 +102,10 @@ export default function Admin() {
         v.stats_are_sample = !!v.stats_are_sample;
         act({ action: "settings", data: v });
       }}>
-        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", "privacy", "terms", ...DESIGN_KEYS].includes(k)).map((k) => (
+        {STATS.map((k) => (
+          <label key={k} className="block text-sm">{STAT_LABELS[k]}
+            <input name={k} type="number" min={0} defaultValue={s[k] ?? 0} className={box} /></label>))}
+        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", "privacy", "terms", "hero_image_url", "site_text", "username_next", ...STATS, ...DESIGN_KEYS].includes(k)).map((k) => (
           <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
             {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
               : <input name={k} type={NUMBERS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}

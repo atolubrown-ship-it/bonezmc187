@@ -1,5 +1,6 @@
 import MakeAWish from "@/components/MakeAWish";
 import Hero from "@/components/HeroVideo";
+import About from "@/components/About";
 import Sponsors from "@/components/Sponsors";
 import Header from "@/components/Header";
 import ContactForm from "@/components/ContactForm";
@@ -16,8 +17,8 @@ export default async function Home() {
   const s = await getSettings();
   const res = await supabase?.from("reviews").select("id, name, body, rating").eq("published", true);
   const reviews = res?.data ?? [];
-  const stats = [["Registered members", s.registered], ["Wishes received", s.received],
-    ["Wishes fulfilled", s.fulfilled], ["Active members", s.active]] as const;
+  const stats = [["Goal", s.active], ["Registered members", s.registered],
+    ["Wishes received", s.received], ["Ongoing wishes", s.fulfilled]] as const;
   const nav = links.map(([id, label]) => <a key={id} href={`#${id}`} className="whitespace-nowrap py-2">{label}</a>);
 
   return (
@@ -39,7 +40,7 @@ export default async function Home() {
           </dl>
         </section>}
         <section id="about" className={section}>
-          <h2 className={h2}>About</h2><p className="max-w-xl text-muted">{s.about}</p>
+          <h2 className={h2}>About</h2><About text={s.about} limit={Number(s.text.about_word_limit) || 28} />
         </section>
         <section id="make-a-wish" className={section}>
           <h2 className={h2}>Make a wish</h2><MakeAWish text={s.text} />
@@ -75,8 +76,8 @@ export default async function Home() {
         <div className="mx-auto max-w-5xl space-y-4">
           <p className="font-display text-2xl text-paper">{s.name}</p>
           <nav className="flex flex-wrap gap-4">{nav}</nav>
-          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><p className="whitespace-pre-wrap">{s.privacy || "We store your email, username, registration progress and messages you send. A cookie remembers whether you have watched our video. Contact us to have them deleted."}</p></details>
-          <details><summary>Terms and Conditions</summary><p className="whitespace-pre-wrap">{s.terms || "Registering does not guarantee that any wish will be fulfilled."}</p></details>
+          <details id="policy" className="scroll-mt-32"><summary>Privacy Policy</summary><About text={s.privacy || "We store your email, username, registration progress and messages you send. A cookie remembers whether you have watched our video. Contact us to have them deleted."} limit={Number(s.text.legal_word_limit) || 40} /></details>
+          <details><summary>Terms and Conditions</summary><About text={s.terms || "Registering does not guarantee that any wish will be fulfilled."} limit={Number(s.text.legal_word_limit) || 40} /></details>
           <p>© {new Date().getFullYear()} {s.name}</p>
         </div>
       </footer>

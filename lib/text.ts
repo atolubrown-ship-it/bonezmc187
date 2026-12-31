@@ -3,7 +3,7 @@ export const TEXT = {
   form_title: "Verify your email *", form_email: "Email address", form_request: "Request code",
   form_resend: "Resend code", form_code: "Email code", form_verify: "Verify",
   form_expiry: "It expires after 10 minutes.", form_agent: "Enter your agent’s referral ID *",
-  form_continue: "Continue Your Progress", reviews_empty: "",
+  form_continue: "Continue Your Progress", reviews_empty: "", about_word_limit: "28", legal_word_limit: "40",
   form_padding: "24", form_spacing: "12", section_padding: "80",
   email_verify_subject: "Verify your email", email_signin_subject: "Your sign-in code",
   email_verify_line: "Enter this code to verify your email.", email_signin_line: "Welcome back. Enter this code to continue.",
