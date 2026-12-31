@@ -17,7 +17,7 @@ const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wis
 
 export default async function Home() {
   const s = await getSettings();
-  const res = await supabase?.from("reviews").select("id, name, body, rating").eq("published", true).order("id", { ascending: false });
+  const res = await supabase?.from("reviews").select("id, name, body, rating").eq("published", true).order("id", { ascending: true });
   const reviews = res?.data ?? [];
   const stats = [["Goal", s.active], ["Registered members", s.registered],
     ["Wishes received", s.received], ["Ongoing wishes", s.fulfilled]] as const;
