@@ -143,8 +143,19 @@ export default function Admin() {
       {tab === "Reviews" && <>
         <section className={card}>
           <h2 className="font-semibold">Import review drafts</h2>
-          <p className="text-sm text-muted">Upload a JSON file to add reviews without replacing existing ones. Imported entries are always saved as unpublished drafts, so verify and edit each recipient's real feedback before publishing.</p>
-          <input type="file" accept=".json,application/json" onChange={importReviews} disabled={busy} className={box} />
+          <p className="text-sm text-muted">Choose a JSON file to add review drafts without replacing existing reviews. Imported entries stay unpublished until you verify and edit them.</p>
+          <label className={`${btn} inline-flex w-fit cursor-pointer items-center justify-center ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {busy ? "Importing…" : "Choose JSON file"}
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={importReviews}
+              disabled={busy}
+              className="sr-only"
+              aria-label="Choose JSON file to import review drafts"
+            />
+          </label>
+          <p className="text-xs text-muted">Select the review-drafts-import.json file. Existing reviews will be kept.</p>
         </section>
         {reviewForm({})}{data.reviews.map(reviewForm)}
       </>}
