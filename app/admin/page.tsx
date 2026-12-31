@@ -2,13 +2,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import DesignTab, { DESIGN_KEYS } from "@/components/DesignTab";
+import LanguageTab from "@/components/LanguageTab";
 import TextTab from "@/components/TextTab";
 import { supabase } from "@/lib/supabase";
 
 const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-base";
 const btn = "rounded-md border border-line bg-card px-4 py-2 text-sm";
 const card = "space-y-2 rounded-xl border border-line bg-card p-4";
-const TABS = ["Dashboard", "Settings", "Text", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
+const TABS = ["Dashboard", "Settings", "Text", "Language", "Design", "Reviews", "Agents", "Legal", "Messages", "Users", "Email"];
 const LONG = ["description", "about", "individuals", "privacy", "terms", "email_footer"];
 // "active" stores the goal and "fulfilled" stores ongoing wishes, so no database change is needed.
 const STATS = ["active", "registered", "received", "fulfilled"];
@@ -105,7 +106,7 @@ export default function Admin() {
         {STATS.map((k) => (
           <label key={k} className="block text-sm">{STAT_LABELS[k]}
             <input name={k} type="number" min={0} defaultValue={s[k] ?? 0} className={box} /></label>))}
-        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", "privacy", "terms", "hero_image_url", "site_text", "username_next", ...STATS, ...DESIGN_KEYS].includes(k)).map((k) => (
+        {Object.keys(s).filter((k) => !["id", "stats_are_sample", "individuals", "privacy", "terms", "hero_image_url", "site_text", "username_next", "language", "german", ...STATS, ...DESIGN_KEYS].includes(k)).map((k) => (
           <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
             {LONG.includes(k) ? <textarea name={k} rows={4} defaultValue={s[k] ?? ""} className={box} />
               : <input name={k} type={NUMBERS.includes(k) ? "number" : "text"} min={0} defaultValue={s[k] ?? ""} className={box} />}
@@ -116,7 +117,9 @@ export default function Admin() {
 
       {tab === "Design" && <DesignTab settings={s} api={api} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
-      {tab === "Text" && <TextTab settings={s} busy={busy} publish={(site_text) => act({ action: "settings", data: { site_text } }, "Published.")} />}
+      {tab === "Text" && <TextTab settings={s} busy={busy} publish={(site_text) => act({ action: "settings", data: s.language === "de" ? { german: { ...s.german, text: site_text } } : { site_text } }, "Published.")} />}
+
+      {tab === "Language" && <LanguageTab settings={s} reviews={data.reviews} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
       {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
 

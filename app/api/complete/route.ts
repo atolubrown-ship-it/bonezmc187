@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { getSettings } from "@/lib/site";
 import { sendMail } from "@/lib/email";
 
 export async function POST(req: Request) {
@@ -14,9 +15,10 @@ export async function POST(req: Request) {
   if (result === "locked") return Response.json({ error: "Too many attempts. Please contact us." }, { status: 429 });
   if (result === "ok") {
     // The activation code is deliberately never emailed.
-    await sendMail(who.user.email, "Registration complete",
-      ["Your registration is complete and your activation code has been issued.",
-        "Return to the website any time to see your progress."]).catch(() => console.error("Confirmation email failed"));
+    const de = (await getSettings()).language === "de";
+    await sendMail(who.user.email, de ? "Registrierung abgeschlossen" : "Registration complete",
+      de ? ["Deine Registrierung ist abgeschlossen und dein Aktivierungscode wurde erstellt.", "Du kannst deinen Stand jederzeit auf der Website ansehen."]
+        : ["Your registration is complete and your activation code has been issued.", "Return to the website any time to see your progress."]).catch(() => console.error("Confirmation email failed"));
   }
   return Response.json({ ok: true });
 }

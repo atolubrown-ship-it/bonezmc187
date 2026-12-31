@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/lib/i18n";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -19,6 +20,7 @@ const primary = "w-full rounded-md bg-paper px-4 py-3 font-semibold text-ink dis
 const quiet = "text-sm text-muted underline underline-offset-4 disabled:no-underline";
 
 export default function MakeAWish({ text }: { text: SiteText }) {
+  const tr = useTr();
   const [step, setStep] = useState<Step>("loading");
   const [email, setEmail] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -113,12 +115,12 @@ export default function MakeAWish({ text }: { text: SiteText }) {
     setStep("email");
   }
 
-  if (!supabase) return <p className="text-muted">Registration isn’t connected yet.</p>;
+  if (!supabase) return <p className="text-muted">{tr("Registration isn’t connected yet.")}</p>;
 
   return (
     <motion.div key={step === "otp" ? "email" : step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: Number(text.form_padding) || 0 }}
       className="max-w-md space-y-4 rounded-xl border border-line bg-card">
-      {step === "loading" && <p className="text-muted">Checking your progress…</p>}
+      {step === "loading" && <p className="text-muted">{tr("Checking your progress…")}</p>}
 
       {(step === "email" || step === "otp") && (
         <form noValidate className="flex flex-col" style={{ gap: Number(text.form_spacing) || 0 }} onSubmit={otpForm.handleSubmit(verify)}>
@@ -130,28 +132,28 @@ export default function MakeAWish({ text }: { text: SiteText }) {
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!validEmail || busy || wait > 0} onClick={() => send(typed.trim())}
               className="rounded-xl bg-paper px-3 py-3 font-semibold text-ink disabled:bg-line disabled:text-muted">
-              {wait > 0 ? `Resend in ${wait}s` : step === "otp" ? text.form_resend : text.form_request}
+              {wait > 0 ? `${tr("Resend in")} ${wait}s` : step === "otp" ? text.form_resend : text.form_request}
             </button>
             <input inputMode="numeric" autoComplete="one-time-code" aria-label={text.form_code} placeholder={text.form_code}
               disabled={step !== "otp"} className={`${field} min-w-0 rounded-xl disabled:opacity-50`} {...otpForm.register("token")} />
           </div>
-          {step === "otp" && <p className="text-sm text-muted">Code sent to {email}. {text.form_expiry}</p>}
+          {step === "otp" && <p className="text-sm text-muted">{tr("Code sent to")} {email}. {text.form_expiry}</p>}
           <button className={`${primary} rounded-xl`} disabled={step !== "otp" || busy}>{text.form_verify}</button>
         </form>
       )}
 
       {step === "code" && profile && (
         <>
-          <p className="text-muted">Email verified. Your username is</p>
+          <p className="text-muted">{tr("Email verified. Your username is")}</p>
           <p className="font-display text-3xl">{profile.username}</p>
-          <button className={quiet} onClick={() => navigator.clipboard.writeText(profile.username).then(() => setMessage("Username copied."), () => setMessage("Press and hold the username to copy it."))}>Copy username</button>
+          <button className={quiet} onClick={() => navigator.clipboard.writeText(profile.username).then(() => setMessage("Username copied."), () => setMessage("Press and hold the username to copy it."))}>{tr("Copy username")}</button>
           {code ? (
             <>
               <p className="break-all rounded-md border border-line bg-charcoal p-4 text-center text-2xl tracking-widest">{code}</p>
-              <p className="text-sm text-muted">Save this activation code now. It is shown only once.</p>
+              <p className="text-sm text-muted">{tr("Save this activation code now. It is shown only once.")}</p>
               <button className={quiet} onClick={() =>
                 navigator.clipboard.writeText(code).then(() => setMessage("Code copied."), () => setMessage("Press and hold the code to copy it."))}>
-                Copy activation code
+                {tr("Copy activation code")}
               </button>
             </>
           ) : (
@@ -161,7 +163,7 @@ export default function MakeAWish({ text }: { text: SiteText }) {
               setBusy(false);
               if (error) setMessage("We couldn’t create a new code. Try again.");
               else { setMessage(""); setCode(data); }
-            }}>Get a new activation code (the old one stops working)</button>
+            }}>{tr("Get a new activation code (the old one stops working)")}</button>
           )}
           <form className="space-y-3 pt-2" onSubmit={async (e) => {
             e.preventDefault();
@@ -187,23 +189,23 @@ export default function MakeAWish({ text }: { text: SiteText }) {
           <p className="font-display text-3xl">{profile.username}</p>
           <p className="break-all text-muted">{email}</p>
           <dl className="space-y-2 text-sm">
-            <div><dt className="text-muted">Registered</dt><dd>{new Date(profile.created_at).toLocaleDateString()}</dd></div>
-            <div><dt className="text-muted">Account status</dt><dd>Registration complete</dd></div>
-            <div><dt className="text-muted">Latest notification</dt><dd>No notifications yet.</dd></div>
+            <div><dt className="text-muted">{tr("Registered")}</dt><dd>{new Date(profile.created_at).toLocaleDateString(document.documentElement.lang)}</dd></div>
+            <div><dt className="text-muted">{tr("Account status")}</dt><dd>{tr("Registration complete")}</dd></div>
+            <div><dt className="text-muted">{tr("Latest notification")}</dt><dd>{tr("No notifications yet.")}</dd></div>
           </dl>
-          <button className={quiet} onClick={signOut}>Sign out on this device</button>
+          <button className={quiet} onClick={signOut}>{tr("Sign out on this device")}</button>
         </>
       )}
 
       {step === "error" && (
         <>
-          <p>We couldn’t load your progress.</p>
-          <button className={primary} onClick={() => { setStep("loading"); resume(); }}>Try again</button>
-          <button className={quiet} onClick={signOut}>Sign out</button>
+          <p>{tr("We couldn’t load your progress.")}</p>
+          <button className={primary} onClick={() => { setStep("loading"); resume(); }}>{tr("Try again")}</button>
+          <button className={quiet} onClick={signOut}>{tr("Sign out")}</button>
         </>
       )}
 
-      <p role="status" className="text-sm text-muted">{message}</p>
+      <p role="status" className="text-sm text-muted">{tr(message)}</p>
     </motion.div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 
 const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wish"], ["contact", "Contact"]];
@@ -8,6 +9,7 @@ type Props = { name: string; logo: string | null; reviews: Tab; policy: Tab };
 const tab = "flex min-h-36 w-9 items-center justify-center rounded-l-md border border-white/20 pt-4 pb-4 text-sm font-semibold tracking-wide text-white [writing-mode:vertical-rl]";
 
 export default function Header({ name, logo, reviews, policy }: Props) {
+  const tr = useTr();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const check = () => setScrolled(window.scrollY > window.innerHeight * 0.6);
@@ -24,7 +26,7 @@ export default function Header({ name, logo, reviews, policy }: Props) {
             {logo && <img src={logo} alt="" className="h-8" />}{name}
           </a>
           <nav className="flex gap-5 overflow-x-auto text-sm text-white/80">
-            {links.map(([id, label]) => <a key={id} href={`#${id}`} className="whitespace-nowrap py-2">{label}</a>)}
+            {links.map(([id, label]) => <a key={id} href={`#${id}`} className="whitespace-nowrap py-2">{tr(label)}</a>)}
           </nav>
         </div>
       </header>

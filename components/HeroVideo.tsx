@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Frame, frameStyle } from "@/lib/media";
@@ -14,6 +15,7 @@ async function watchApi(src: string, method: "GET" | "POST") {
 }
 
 export default function Hero({ src, frame }: Props) {
+  const tr = useTr();
   const ref = useRef<HTMLVideoElement>(null);
   // "ready" = not yet watched. "done" = used up.
   const [state, setState] = useState<"checking" | "ready" | "playing" | "paused" | "done">("checking");
@@ -61,12 +63,12 @@ export default function Hero({ src, frame }: Props) {
                 <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
                   <path d={state === "playing" ? "M2 1h3v12H2zM9 1h3v12H9z" : "M2 1l11 6-11 6z"} />
                 </svg>
-                {state === "playing" ? "Pause" : "Watch"}
+                {tr(state === "playing" ? "Pause" : "Watch")}
               </motion.span>
             </AnimatePresence>
           </motion.button>
         )}
-        <a href="#make-a-wish" className="rounded-full bg-paper px-12 py-4 text-base font-semibold text-ink">Make a Wish</a>
+        <a href="#make-a-wish" className="rounded-full bg-paper px-12 py-4 text-base font-semibold text-ink">{tr("Make a Wish")}</a>
       </div>
     </section>
   );
