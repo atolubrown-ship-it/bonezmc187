@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import DesignTab, { DESIGN_KEYS } from "@/components/DesignTab";
-import { TEXT } from "@/lib/text";
+import TextTab from "@/components/TextTab";
 import { supabase } from "@/lib/supabase";
 
 const box = "w-full rounded-md border border-line bg-charcoal px-3 py-2 text-base";
@@ -116,12 +116,7 @@ export default function Admin() {
 
       {tab === "Design" && <DesignTab settings={s} api={api} publish={(d) => act({ action: "settings", data: d }, "Published.")} />}
 
-      {tab === "Text" && <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); act({ action: "settings", data: { site_text: values(e) } }, "Published."); }}>
-        {Object.entries(TEXT).map(([k, fallback]) => (
-          <label key={k} className="block text-sm capitalize">{k.replaceAll("_", " ")}
-            <input name={k} defaultValue={s.site_text?.[k] ?? fallback} className={box} /></label>))}
-        <button className={btn} disabled={busy}>Publish</button>
-      </form>}
+      {tab === "Text" && <TextTab settings={s} busy={busy} publish={(site_text) => act({ action: "settings", data: { site_text } }, "Published.")} />}
 
       {tab === "Reviews" && <>{reviewForm({})}{data.reviews.map(reviewForm)}</>}
 
