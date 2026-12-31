@@ -2,6 +2,7 @@ import MakeAWish from "@/components/MakeAWish";
 import Hero from "@/components/HeroVideo";
 import { tr } from "@/lib/german";
 import About from "@/components/About";
+import Reviews from "@/components/Reviews";
 import Sponsors from "@/components/Sponsors";
 import Header from "@/components/Header";
 import ContactForm from "@/components/ContactForm";
@@ -16,7 +17,7 @@ const links = [["home", "Home"], ["about", "About"], ["make-a-wish", "Make a Wis
 
 export default async function Home() {
   const s = await getSettings();
-  const res = await supabase?.from("reviews").select("id, name, body, rating").eq("published", true);
+  const res = await supabase?.from("reviews").select("id, name, body, rating").eq("published", true).order("id", { ascending: false });
   const reviews = res?.data ?? [];
   const stats = [["Goal", s.active], ["Registered members", s.registered],
     ["Wishes received", s.received], ["Ongoing wishes", s.fulfilled]] as const;
@@ -49,21 +50,8 @@ export default async function Home() {
         </section>
         <section id="reviews" className={section}>
           <h2 className={h2}>{t("Reviews")}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {!reviews.length && s.text.reviews_empty && <p className="text-muted">{s.text.reviews_empty}</p>}
-            {reviews.map((r) => (
-              <figure key={r.id} className="rounded-xl border border-line bg-card p-5">
-                <p aria-label={`${r.rating} out of 5`}>{"★".repeat(r.rating)}</p>
-                <blockquote className="my-3 text-muted">{(s.language === "de" && s.german.reviews?.[r.id]) || r.body}</blockquote>
-                <figcaption className="flex items-center gap-2">
-                  <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-charcoal text-muted">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
-                  </span>
-                  {r.name}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+          <Reviews label={s.text.reviews_more} empty={s.text.reviews_empty}
+            reviews={reviews.map((r) => ({ ...r, body: (s.language === "de" && s.german.reviews?.[r.id]) || r.body }))} />
         </section>
         <section id="contact" className={section}>
           <h2 className={h2}>{t("Contact")}</h2>

@@ -1,7 +1,7 @@
 import type { SiteText } from "@/lib/text";
 
 export const DE: Record<string, string> = {
-  "Home": "Start", "About": "Über uns", "Make a Wish": "Wünsch dir was", "Make a wish": "Wünsch dir was", "Contact": "Kontakt", "Reviews": "Stimmen",
+  "Show all reviews": "Alle Stimmen anzeigen", "Cancel": "Abbrechen", "Home": "Start", "About": "Über uns", "Make a Wish": "Wünsch dir was", "Make a wish": "Wünsch dir was", "Contact": "Kontakt", "Reviews": "Stimmen",
   "Watch": "Ansehen", "Pause": "Pause", "Read more": "Mehr lesen", "Show less": "Weniger anzeigen", "Follow us": "Folge uns",
   "Goal": "Unser Ziel", "Registered members": "Registrierte Mitglieder", "Wishes received": "Eingegangene Wünsche", "Ongoing wishes": "Wünsche in Arbeit",
   "Send us a message.": "Schreib uns eine Nachricht.", "Privacy Policy": "Datenschutzerklärung", "Terms and Conditions": "Nutzungsbedingungen",
@@ -28,6 +28,7 @@ export const DE: Record<string, string> = {
 export const tr = (lang: string, s: string) => lang !== "de" ? s : s.startsWith("Details:") ? "" : DE[s] ?? s;
 
 export const TEXT_DE: Partial<SiteText> = {
+  reviews_more: "", reviews_empty: "",
   form_title: "Bestätige deine E-Mail-Adresse *", form_email: "E-Mail-Adresse", form_request: "Code anfordern", form_resend: "Code erneut senden",
   form_code: "Code eingeben", form_verify: "Bestätigen", form_expiry: "Der Code ist 10 Minuten gültig.",
   form_agent: "Empfehlungs-ID deines Agenten *", form_continue: "Weiter zu deinem Stand",
